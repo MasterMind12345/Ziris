@@ -1,5 +1,4 @@
 <?php
-// Vérifier si l'appareil est autorisé pour ce compte
 function checkDeviceAuthorization($userId) {
     global $pdo;
     
@@ -23,7 +22,6 @@ function checkDeviceAuthorization($userId) {
     }
 }
 
-// Déconnecter l'utilisateur si l'appareil n'est pas autorisé
 function enforceDeviceAuthorization($userId) {
     if (!checkDeviceAuthorization($userId)) {
         session_destroy();
