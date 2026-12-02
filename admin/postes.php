@@ -3,39 +3,32 @@ session_start();
 require_once '../config/database.php';
 require_once 'includes/functions.php';
 
-// Vérifier si l'utilisateur est connecté et est admin
 if (!isset($_SESSION['user_id']) || !isAdmin($_SESSION['user_id'])) {
     header('Location: ../login.php');
     exit;
 }
 
-// Récupérer les préférences utilisateur (admin)
 try {
     $stmt = $pdo->prepare("SELECT * FROM user_preferences WHERE user_id = ?");
     $stmt->execute([$_SESSION['user_id']]);
     $preferences = $stmt->fetch();
     
     if (!$preferences) {
-        // Créer des préférences par défaut pour l'admin
         $stmt = $pdo->prepare("INSERT INTO user_preferences (user_id, theme, font_size, notifications, accessibility_mode) VALUES (?, 'light', 'medium', 1, 0)");
         $stmt->execute([$_SESSION['user_id']]);
-        // Re-récupérer les préférences après insertion
         $stmt = $pdo->prepare("SELECT * FROM user_preferences WHERE user_id = ?");
         $stmt->execute([$_SESSION['user_id']]);
         $preferences = $stmt->fetch();
     }
 } catch(PDOException $e) {
-    // Si la table n'existe pas, utiliser des valeurs par défaut
     $preferences = ['theme' => 'light', 'font_size' => 'medium', 'notifications' => 1, 'accessibility_mode' => 0];
 }
 
-// Déterminer le thème actuel pour l'affichage
 $currentTheme = $preferences['theme'] ?? 'light';
 
 $message = '';
 $message_type = '';
 
-// Traitement des actions
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $action = $_POST['action'] ?? '';
     
@@ -70,7 +63,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $id = $_POST['id'] ?? '';
             
             if (!empty($id)) {
-                // Vérifier si le poste est utilisé
                 $stmt = $pdo->prepare("SELECT COUNT(*) as count FROM users WHERE poste_id = ?");
                 $stmt->execute([$id]);
                 $usage = $stmt->fetch();
@@ -92,7 +84,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-// Récupérer tous les postes
 try {
     $stmt = $pdo->query("SELECT * FROM postes ORDER BY nom");
     $postes = $stmt->fetchAll();
@@ -102,7 +93,6 @@ try {
     $message_type = 'error';
 }
 
-// Récupérer les statistiques d'utilisation des postes
 try {
     $stmt = $pdo->query("
         SELECT p.id, p.nom, COUNT(u.id) as nb_employes 
@@ -123,11 +113,9 @@ try {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Gestion des Postes - Ziris Admin</title>
     
-    <!-- Style CSS principal avec support du thème -->
     <link rel="stylesheet" href="css/style.css">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
 
-    <!-- PWA Meta Tags -->
     <meta name="theme-color" content="#4361ee"/>
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -135,7 +123,6 @@ try {
     <link rel="apple-touch-icon" href="icons/icon-152x152.png">
     <link rel="manifest" href="/manifest.json">
 
-    <!-- PWA Configuration -->
     <link rel="manifest" href="/manifest.json">
     <link rel="stylesheet" href="/pwa-install.css">
     <script src="/pwa-install.js" defer></script>
@@ -145,9 +132,7 @@ try {
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="Ziris">
 
-    <!-- CSS supplémentaire pour le thème -->
     <style>
-        /* Variables CSS pour les thèmes - alignées avec theme.php et presences.php */
         :root {
             --primary: #4361ee;
             --primary-dark: #3a56d4;
@@ -180,7 +165,6 @@ try {
             --shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
         }
 
-        /* Appliquer les variables CSS au body */
         body {
             background-color: var(--bg-primary);
             color: var(--text-primary);
@@ -191,7 +175,6 @@ try {
             background-color: var(--bg-primary);
         }
 
-        /* Page Header */
         .page-header {
             margin-bottom: 30px;
             padding: 25px;
@@ -218,7 +201,6 @@ try {
             margin: 0;
         }
 
-        /* Content Grid */
         .content-grid {
             display: grid;
             grid-template-columns: 2fr 1fr;
@@ -232,7 +214,6 @@ try {
             }
         }
 
-        /* Form Container */
         .form-container {
             background: var(--bg-card);
             border-radius: var(--border-radius);
@@ -255,7 +236,6 @@ try {
             color: var(--primary);
         }
 
-        /* Form Elements */
         .form-group {
             margin-bottom: 20px;
         }
@@ -289,7 +269,6 @@ try {
             resize: vertical;
         }
 
-        /* Form Actions */
         .form-actions {
             display: flex;
             gap: 15px;
@@ -299,7 +278,6 @@ try {
             border-top: 1px solid var(--border-color);
         }
 
-        /* Buttons */
         .btn {
             padding: 10px 20px;
             border: none;
@@ -352,7 +330,6 @@ try {
             font-size: 12px;
         }
 
-        /* Stats Container */
         .stats-container {
             background: var(--bg-card);
             border-radius: var(--border-radius);
@@ -413,7 +390,6 @@ try {
             font-size: 24px;
         }
 
-        /* Table Container */
         .table-container {
             background: var(--bg-card);
             border-radius: var(--border-radius);
@@ -474,7 +450,6 @@ try {
             background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='%234361ee' viewBox='0 0 16 16'%3E%3Cpath d='M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001c.03.04.062.078.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1.007 1.007 0 0 0-.115-.1zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0z'/%3E%3C/svg%3E");
         }
 
-        /* Table Styling */
         #postesTable {
             width: 100%;
             border-collapse: collapse;
@@ -517,7 +492,6 @@ try {
             vertical-align: top;
         }
 
-        /* Badges */
         .badge {
             padding: 4px 10px;
             border-radius: 20px;
@@ -553,14 +527,12 @@ try {
             border: 1px solid rgba(245, 158, 11, 0.3);
         }
 
-        /* Text Muted */
         .text-muted {
             color: var(--text-secondary) !important;
             font-style: italic;
             opacity: 0.7;
         }
 
-        /* Empty State */
         .empty-state {
             text-align: center;
             padding: 60px 20px;
@@ -588,7 +560,6 @@ try {
             margin-right: auto;
         }
 
-        /* Table Footer */
         .table-footer {
             padding: 15px 25px;
             border-top: 1px solid var(--border-color);
@@ -600,7 +571,6 @@ try {
             font-size: 14px;
         }
 
-        /* Modal */
         .modal {
             position: fixed;
             top: 0;
@@ -707,7 +677,6 @@ try {
             font-size: 20px;
         }
 
-        /* Animations */
         @keyframes fadeIn {
             from {
                 opacity: 0;
@@ -746,7 +715,6 @@ try {
             opacity: 0;
         }
 
-        /* Responsive Design */
         @media (max-width: 768px) {
             .table-header {
                 flex-direction: column;
@@ -803,7 +771,6 @@ try {
             }
         }
 
-        /* Scrollbar Styling */
         .table-container::-webkit-scrollbar {
             height: 8px;
         }
@@ -822,7 +789,6 @@ try {
             background: var(--primary-dark);
         }
 
-        /* Notification Styles */
         .notification {
             position: fixed;
             top: 20px;
@@ -896,13 +862,11 @@ try {
     <?php include 'includes/sidebar.php'; ?>
     
     <main class="main-content">
-        <!-- Page Header -->
         <div class="page-header">
             <h1><i class="fas fa-briefcase"></i> Gestion des Postes</h1>
             <p>Créez et gérez les différents postes de l'entreprise</p>
         </div>
 
-        <!-- Alert Messages -->
         <?php if ($message): ?>
             <div class="alert alert-<?php echo $message_type; ?>">
                 <i class="fas fa-<?php echo $message_type === 'success' ? 'check' : ($message_type === 'error' ? 'exclamation' : 'info'); ?>-circle"></i>
@@ -910,9 +874,7 @@ try {
             </div>
         <?php endif; ?>
 
-        <!-- Content Grid -->
         <div class="content-grid">
-            <!-- Formulaire d'ajout/modification -->
             <div class="form-container fade-in">
                 <h2><i class="fas fa-plus-circle"></i> <span id="formTitle">Ajouter un Poste</span></h2>
                 <form method="POST" id="formPoste">
@@ -949,7 +911,6 @@ try {
                 </form>
             </div>
 
-            <!-- Statistiques des postes -->
             <div class="stats-container fade-in" style="animation-delay: 0.1s;">
                 <h2><i class="fas fa-chart-pie"></i> Répartition par Poste</h2>
                 <div class="stats-grid-small">
@@ -989,7 +950,6 @@ try {
             </div>
         </div>
 
-        <!-- Liste des postes -->
         <div class="table-container fade-in" style="animation-delay: 0.2s;">
             <div class="table-header">
                 <h2><i class="fas fa-list"></i> Liste des Postes</h2>
@@ -1084,7 +1044,6 @@ try {
                 </table>
             </div>
             
-            <!-- Table Footer -->
             <?php if (!empty($postes)): ?>
             <div class="table-footer">
                 <div>
@@ -1102,7 +1061,6 @@ try {
         </div>
     </main>
 
-    <!-- Modal de confirmation de suppression -->
     <div id="deleteModal" class="modal" style="display: none;">
         <div class="modal-content">
             <div class="modal-header">
@@ -1129,10 +1087,8 @@ try {
 
     <script>
         document.addEventListener('DOMContentLoaded', function() {
-            // Appliquer le thème au chargement
             applyThemeStyles();
             
-            // Recherche dans le tableau
             const tableSearch = document.getElementById('tableSearch');
             const tableRows = document.querySelectorAll('#postesTable tbody tr');
             
@@ -1151,48 +1107,39 @@ try {
                         }
                     });
                     
-                    // Mettre à jour le compteur
                     updateVisibleCount(visibleCount);
                 });
             }
             
-            // Animation des lignes du tableau
             tableRows.forEach((row, index) => {
                 if (row.style.display !== 'none') {
                     row.style.animationDelay = (index * 0.05) + 's';
                 }
             });
             
-            // Animation des cartes de stats
             const statItems = document.querySelectorAll('.stat-card-small');
             statItems.forEach((item, index) => {
                 item.style.animationDelay = (index * 0.1) + 's';
             });
             
-            // Mettre à jour le compteur initial
             updateVisibleCount(tableRows.length);
             
-            // Réinitialiser le formulaire après soumission réussie
             <?php if ($message_type === 'success'): ?>
                 resetForm();
-                // Afficher une notification
                 showNotification('Succès', '<?php echo addslashes($message); ?>', 'success');
             <?php elseif ($message_type === 'error'): ?>
                 showNotification('Erreur', '<?php echo addslashes($message); ?>', 'error');
             <?php endif; ?>
         });
         
-        // Fonction pour appliquer les styles du thème
         function applyThemeStyles() {
             const isDarkTheme = document.documentElement.getAttribute('data-theme') === 'dark';
             
-            // Mettre à jour les couleurs des icônes si nécessaire
             if (isDarkTheme) {
                 document.documentElement.style.setProperty('--calendar-icon-invert', '1');
             }
         }
         
-        // Édition d'un poste
         function editPoste(id, nom, description) {
             document.getElementById('formAction').value = 'modifier';
             document.getElementById('editId').value = id;
@@ -1203,20 +1150,17 @@ try {
             document.getElementById('submitBtn').innerHTML = '<i class="fas fa-save"></i> Modifier le Poste';
             document.getElementById('cancelBtn').style.display = 'inline-block';
             
-            // Scroll vers le formulaire
             document.getElementById('formPoste').scrollIntoView({ behavior: 'smooth', block: 'start' });
             document.getElementById('nom').focus();
             
             showNotification('Mode édition', 'Vous êtes en train de modifier le poste "' + nom + '"', 'info');
         }
         
-        // Annuler l'édition
         document.getElementById('cancelBtn').addEventListener('click', function() {
             resetForm();
             showNotification('Action annulée', 'Les modifications ont été annulées', 'warning');
         });
         
-        // Réinitialiser le formulaire
         function resetForm() {
             document.getElementById('formPoste').reset();
             document.getElementById('formAction').value = 'ajouter';
@@ -1227,7 +1171,6 @@ try {
             document.getElementById('cancelBtn').style.display = 'none';
         }
         
-        // Confirmation de suppression
         function confirmDelete(id, nom, nbEmployes) {
             const modal = document.getElementById('deleteModal');
             const message = document.getElementById('deleteMessage');
@@ -1265,12 +1208,10 @@ try {
             modal.style.display = 'flex';
         }
         
-        // Fermer le modal
         function closeModal() {
             document.getElementById('deleteModal').style.display = 'none';
         }
         
-        // Fonction pour effacer la recherche
         function clearSearch() {
             const tableSearch = document.getElementById('tableSearch');
             if (tableSearch) {
@@ -1284,7 +1225,6 @@ try {
             }
         }
         
-        // Fonction pour actualiser la page
         function refreshPage() {
             showNotification('Actualisation', 'Actualisation de la page en cours...', 'info');
             setTimeout(() => {
@@ -1292,7 +1232,6 @@ try {
             }, 300);
         }
         
-        // Fonction pour mettre à jour le compteur de lignes visibles
         function updateVisibleCount(count) {
             const footer = document.querySelector('.table-footer');
             if (footer) {
@@ -1303,12 +1242,9 @@ try {
             }
         }
         
-        // Fonction pour afficher des notifications
         function showNotification(title, message, type = 'info') {
-            // Supprimer les notifications existantes
             document.querySelectorAll('.notification').forEach(n => n.remove());
             
-            // Créer la notification
             const notification = document.createElement('div');
             notification.className = `notification notification-${type}`;
             
@@ -1335,7 +1271,6 @@ try {
             
             document.body.appendChild(notification);
             
-            // Supprimer automatiquement après 5 secondes
             setTimeout(() => {
                 if (notification.parentNode) {
                     notification.remove();
@@ -1343,7 +1278,6 @@ try {
             }, 5000);
         }
         
-        // Gestion du thème auto
         function handleThemeChange() {
             const theme = document.documentElement.getAttribute('data-theme');
             if (theme === 'auto') {
@@ -1352,13 +1286,10 @@ try {
             }
         }
         
-        // Écouter les changements de thème système
         window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', handleThemeChange);
         
-        // Appliquer le thème auto au chargement
         handleThemeChange();
         
-        // Fermer le modal en cliquant à l'extérieur
         window.onclick = function(event) {
             const modal = document.getElementById('deleteModal');
             if (event.target === modal) {
@@ -1366,12 +1297,10 @@ try {
             }
         }
         
-        // Gestion de la soumission du formulaire de suppression
         document.getElementById('deleteForm').addEventListener('submit', function(e) {
             showNotification('Suppression', 'Suppression du poste en cours...', 'info');
         });
         
-        // Gestion de la soumission du formulaire principal
         document.getElementById('formPoste').addEventListener('submit', function(e) {
             const nom = document.getElementById('nom').value.trim();
             if (!nom) {
@@ -1385,11 +1314,9 @@ try {
             const btn = document.getElementById('submitBtn');
             const originalText = btn.innerHTML;
             
-            // Afficher un indicateur de chargement
             btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Traitement en cours...';
             btn.disabled = true;
             
-            // Réactiver le bouton après 3 secondes (au cas où la soumission échoue)
             setTimeout(() => {
                 btn.innerHTML = originalText;
                 btn.disabled = false;
