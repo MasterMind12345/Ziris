@@ -2,7 +2,6 @@
 session_start();
 require_once 'config/database.php';
 
-// Vérifier si l'utilisateur est déjà connecté
 if (isset($_SESSION['user_id'])) {
     if ($_SESSION['is_admin']) {
         header('Location: admin/index.php');
@@ -27,15 +26,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             
             if ($user && password_verify($password, $user['password'])) {
                 
-                // VÉRIFICATION AVEC LE CACHE DU NAVIGATEUR
                 $accountLocked = false;
                 $lockedAccount = '';
                 
-                // Vérifier si des informations sont déjà stockées dans le cache
                 if (isset($_COOKIE['batobaye_locked_account'])) {
                     $lockedAccount = $_COOKIE['batobaye_locked_account'];
                     
-                    // Si le compte essayé est différent du compte verrouillé
                     if ($lockedAccount !== $email) {
                         $accountLocked = true;
                         $error = "Cet appareil est verrouillé pour le compte : " . htmlspecialchars($lockedAccount);
@@ -43,10 +39,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 }
                 
                 if (!$accountLocked) {
-                    // Première connexion ou même compte → STOCKER DANS LE CACHE
                     setcookie('batobaye_locked_account', $email, time() + (365 * 24 * 60 * 60), '/');
                     
-                    // Connexion réussie
                     $_SESSION['user_id'] = $user['id'];
                     $_SESSION['user_name'] = $user['nom'];
                     $_SESSION['user_email'] = $user['email'];
@@ -80,7 +74,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <title>Connexion Employé - Ziris</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 
-    <!-- PWA Meta Tags -->
     <meta name="theme-color" content="#4361ee"/>
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -88,7 +81,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <link rel="apple-touch-icon" href="icons/icon-152x152.png">
     <link rel="manifest" href="manifest.json">
 
-    <!-- PWA Configuration -->
     <link rel="manifest" href="manifest.json">
     <link rel="stylesheet" href="pwa-install.css">
     <script src="pwa-install.js" defer></script>
@@ -333,7 +325,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         <div class="login-body">
             <?php 
-            // Vérifier si un compte est déjà verrouillé sur cet appareil
             $accountLocked = false;
             $lockedAccount = '';
             
