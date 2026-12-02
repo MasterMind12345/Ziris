@@ -8,27 +8,22 @@ if (!isset($_SESSION['user_id']) || !isAdmin($_SESSION['user_id'])) {
     exit;
 }
 
-// Récupérer les préférences utilisateur (admin)
 try {
     $stmt = $pdo->prepare("SELECT * FROM user_preferences WHERE user_id = ?");
     $stmt->execute([$_SESSION['user_id']]);
     $preferences = $stmt->fetch();
     
     if (!$preferences) {
-        // Créer des préférences par défaut pour l'admin
         $stmt = $pdo->prepare("INSERT INTO user_preferences (user_id, theme, font_size, notifications, accessibility_mode) VALUES (?, 'light', 'medium', 1, 0)");
         $stmt->execute([$_SESSION['user_id']]);
-        // Re-récupérer les préférences après insertion
         $stmt = $pdo->prepare("SELECT * FROM user_preferences WHERE user_id = ?");
         $stmt->execute([$_SESSION['user_id']]);
         $preferences = $stmt->fetch();
     }
 } catch(PDOException $e) {
-    // Si la table n'existe pas, utiliser des valeurs par défaut
     $preferences = ['theme' => 'light', 'font_size' => 'medium', 'notifications' => 1, 'accessibility_mode' => 0];
 }
 
-// Déterminer le thème actuel pour l'affichage
 $currentTheme = $preferences['theme'] ?? 'light';
 
 $absences_du_jour = getAbsencesDuJour();
@@ -43,14 +38,11 @@ $presences_calendrier = getPresencesPourCalendrier();
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Gestion des Absences - Ziris Admin</title>
     
-    <!-- Style CSS principal avec support du thème -->
     <link rel="stylesheet" href="css/style.css">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
     
-    <!-- FullCalendar CSS -->
     <link href='https://cdn.jsdelivr.net/npm/fullcalendar@5.11.3/main.min.css' rel='stylesheet' />
     
-    <!-- PWA Meta Tags -->
     <meta name="theme-color" content="#4361ee"/>
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -58,9 +50,7 @@ $presences_calendrier = getPresencesPourCalendrier();
     <link rel="apple-touch-icon" href="icons/icon-152x152.png">
     <link rel="manifest" href="/manifest.json">
 
-    <!-- CSS supplémentaire pour le thème -->
     <style>
-        /* Variables CSS pour les thèmes - alignées avec les autres pages */
         :root {
             --primary: #4361ee;
             --primary-dark: #3a56d4;
@@ -93,7 +83,6 @@ $presences_calendrier = getPresencesPourCalendrier();
             --shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
         }
 
-        /* Appliquer les variables CSS au body */
         body {
             background-color: var(--bg-primary);
             color: var(--text-primary);
@@ -104,7 +93,6 @@ $presences_calendrier = getPresencesPourCalendrier();
             background-color: var(--bg-primary);
         }
 
-        /* Page Header */
         .page-header {
             margin-bottom: 30px;
             padding: 25px;
@@ -131,7 +119,6 @@ $presences_calendrier = getPresencesPourCalendrier();
             margin: 0;
         }
 
-        /* Stats Grid */
         .stats-grid {
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
@@ -329,7 +316,6 @@ $presences_calendrier = getPresencesPourCalendrier();
             border-color: var(--primary);
         }
 
-        /* Table Styling */
         table {
             width: 100%;
             border-collapse: collapse;
@@ -367,7 +353,6 @@ $presences_calendrier = getPresencesPourCalendrier();
             border-bottom: 1px solid var(--border-color);
         }
 
-        /* Badges */
         .badge {
             padding: 4px 10px;
             border-radius: 20px;
@@ -396,7 +381,6 @@ $presences_calendrier = getPresencesPourCalendrier();
             border: 1px solid rgba(239, 68, 68, 0.3);
         }
 
-        /* User Info */
         .user-info {
             display: flex;
             align-items: center;
@@ -416,7 +400,6 @@ $presences_calendrier = getPresencesPourCalendrier();
             flex-shrink: 0;
         }
 
-        /* Action Buttons */
         .action-buttons {
             display: flex;
             gap: 8px;
@@ -444,7 +427,6 @@ $presences_calendrier = getPresencesPourCalendrier();
             box-shadow: 0 4px 12px rgba(67, 97, 238, 0.2);
         }
 
-        /* Empty State */
         .empty-state {
             text-align: center;
             padding: 60px 20px;
@@ -472,7 +454,6 @@ $presences_calendrier = getPresencesPourCalendrier();
             margin-right: auto;
         }
 
-        /* Ranking List */
         .ranking-list {
             padding: 20px 0;
         }
@@ -605,7 +586,6 @@ $presences_calendrier = getPresencesPourCalendrier();
             color: var(--primary);
         }
 
-        /* Calendar Events */
         .fc-event {
             border: none !important;
             border-radius: 6px !important;
@@ -632,7 +612,6 @@ $presences_calendrier = getPresencesPourCalendrier();
             background: linear-gradient(135deg, #fff3cd, #ffeaa7);
         }
 
-        /* Alert Messages */
         .alert {
             padding: 15px 20px;
             border-radius: 8px;
@@ -822,13 +801,11 @@ $presences_calendrier = getPresencesPourCalendrier();
     <?php include 'includes/sidebar.php'; ?>
     
     <main class="main-content">
-        <!-- Page Header -->
         <div class="page-header">
             <h1><i class="fas fa-user-times"></i> Gestion des Absences</h1>
             <p>Surveillez et analysez les absences des employés</p>
         </div>
         
-        <!-- Statistiques des absences -->
         <div class="stats-grid">
             <div class="stat-card">
                 <div class="stat-icon absent">
@@ -871,9 +848,7 @@ $presences_calendrier = getPresencesPourCalendrier();
             </div>
         </div>
         
-        <!-- Content Grid: Absences du jour + Top employés -->
         <div class="content-grid">
-            <!-- Section des absences du jour -->
             <div class="table-container">
                 <div class="table-header">
                     <h2><i class="fas fa-calendar-day"></i> Absences du jour (<?php echo date('d/m/Y'); ?>)</h2>
@@ -961,7 +936,6 @@ $presences_calendrier = getPresencesPourCalendrier();
                     </tbody>
                 </table>
                 
-                <!-- Table Footer -->
                 <div style="padding: 15px 25px; border-top: 1px solid var(--border-color); background: var(--bg-secondary); color: var(--text-secondary); font-size: 14px;">
                     <i class="fas fa-info-circle"></i> 
                     <?php echo count($absences_du_jour); ?> absence(s) aujourd'hui
@@ -976,7 +950,6 @@ $presences_calendrier = getPresencesPourCalendrier();
                 <?php endif; ?>
             </div>
             
-            <!-- Section des employés ponctuels -->
             <div class="table-container">
                 <div class="table-header">
                     <h2><i class="fas fa-trophy"></i> Top 5 des employés ponctuels</h2>
@@ -1028,7 +1001,6 @@ $presences_calendrier = getPresencesPourCalendrier();
             </div>
         </div>
         
-        <!-- Calendrier des présences/absences -->
         <div class="table-container" style="margin-top: 30px;">
             <div class="table-header">
                 <h2><i class="fas fa-calendar-alt"></i> Calendrier des Présences et Absences</h2>
@@ -1050,22 +1022,18 @@ $presences_calendrier = getPresencesPourCalendrier();
             </div>
         </div>
         
-        <!-- Statistiques détaillées -->
         <div class="content-grid" style="margin-top: 30px;">
-            <!-- Graphique des tendances d'absences -->
             <div class="chart-container">
                 <h2><i class="fas fa-chart-line"></i> Tendances des Absences (30 derniers jours)</h2>
                 <canvas id="tendanceAbsencesChart"></canvas>
             </div>
             
-            <!-- Graphique des motifs d'absence -->
             <div class="chart-container">
                 <h2><i class="fas fa-chart-pie"></i> Répartition des Absences</h2>
                 <canvas id="repartitionAbsencesChart"></canvas>
             </div>
         </div>
         
-        <!-- Graphique des retards par département -->
         <div class="table-container" style="margin-top: 30px;">
             <div class="table-header">
                 <h2><i class="fas fa-chart-bar"></i> Retards par Département</h2>
@@ -1076,19 +1044,15 @@ $presences_calendrier = getPresencesPourCalendrier();
         </div>
     </main>
     
-    <!-- FullCalendar JS -->
     <script src='https://cdn.jsdelivr.net/npm/fullcalendar@5.11.3/main.min.js'></script>
     <script src='https://cdn.jsdelivr.net/npm/fullcalendar@5.11.3/locales/fr.js'></script>
     
-    <!-- Chart.js -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     
     <script>
     document.addEventListener('DOMContentLoaded', function() {
-        // Appliquer le thème au chargement
         applyThemeStyles();
         
-        // Configuration du calendrier avec support du thème
         var calendarEl = document.getElementById('calendar');
         var calendar = new FullCalendar.Calendar(calendarEl, {
             initialView: 'dayGridMonth',
@@ -1118,10 +1082,8 @@ $presences_calendrier = getPresencesPourCalendrier();
         });
         calendar.render();
         
-        // Initialiser les graphiques avec support du thème
         initialiserGraphiques();
         
-        // Recherche en temps réel dans le tableau des absences
         document.getElementById('searchAbsences').addEventListener('input', function(e) {
             const searchTerm = e.target.value.toLowerCase();
             const rows = document.querySelectorAll('#absencesTable tbody tr');
@@ -1140,37 +1102,30 @@ $presences_calendrier = getPresencesPourCalendrier();
             updateAbsencesCount(visibleCount);
         });
         
-        // Animation des cartes de stats
         const statCards = document.querySelectorAll('.stat-card');
         statCards.forEach((card, index) => {
             card.style.animationDelay = (index * 0.1) + 's';
         });
         
-        // Animation des éléments du classement
         const rankingItems = document.querySelectorAll('.ranking-item');
         rankingItems.forEach((item, index) => {
             item.style.animationDelay = (index * 0.1) + 's';
         });
     });
     
-    // Fonction pour appliquer les styles du thème
     function applyThemeStyles() {
         const isDarkTheme = document.documentElement.getAttribute('data-theme') === 'dark';
         
-        // Mettre à jour les couleurs pour FullCalendar si en mode sombre
         if (isDarkTheme) {
-            // Ajuster le calendrier pour le thème sombre
             const calendarEl = document.getElementById('calendar');
             if (calendarEl) {
                 calendarEl.classList.add('fc-theme-dark');
             }
         }
         
-        // Mettre à jour les couleurs des graphiques
         updateChartColors();
     }
     
-    // Fonction pour obtenir les couleurs des événements selon le thème
     function getThemeEventColor() {
         const isDarkTheme = document.documentElement.getAttribute('data-theme') === 'dark';
         
@@ -1189,7 +1144,6 @@ $presences_calendrier = getPresencesPourCalendrier();
         };
     }
     
-    // Fonction pour afficher les détails d'un événement du calendrier
     function afficherDetailsEvenement(event) {
         const type = event.extendedProps.type;
         const employe = event.title;
@@ -1223,27 +1177,21 @@ $presences_calendrier = getPresencesPourCalendrier();
         showNotification(message, icon);
     }
     
-    // Fonction pour changer l'employé affiché dans le calendrier
     function changerEmployeCalendrier(employeId) {
-        // Recharger les données du calendrier pour cet employé
         console.log('Changement d\'employé:', employeId);
         showNotification(`Chargement des données pour l'employé sélectionné...`, 'info');
     }
     
-    // Fonction pour changer la période des statistiques de ponctualité
     function changerPeriodePonctualite(periode) {
-        // Recharger les données de ponctualité
         console.log('Changement de période:', periode);
         showNotification(`Chargement des données pour ${periode === 'mois' ? 'ce mois' : periode === 'semaine' ? 'cette semaine' : 'ce trimestre'}...`, 'info');
     }
     
-    // Fonction pour initialiser les graphiques avec support du thème
     function initialiserGraphiques() {
         const isDarkTheme = document.documentElement.getAttribute('data-theme') === 'dark';
         const gridColor = isDarkTheme ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.05)';
         const textColor = isDarkTheme ? '#f8f9fa' : '#212529';
         
-        // Graphique de tendance des absences (ligne)
         const ctx1 = document.getElementById('tendanceAbsencesChart').getContext('2d');
         new Chart(ctx1, {
             type: 'line',
@@ -1295,7 +1243,6 @@ $presences_calendrier = getPresencesPourCalendrier();
             }
         });
         
-        // Graphique de répartition des absences (doughnut)
         const ctx2 = document.getElementById('repartitionAbsencesChart').getContext('2d');
         new Chart(ctx2, {
             type: 'doughnut',
@@ -1339,7 +1286,6 @@ $presences_calendrier = getPresencesPourCalendrier();
             }
         });
         
-        // Graphique des retards par département (barres horizontales)
         const ctx3 = document.getElementById('retardsDepartementChart').getContext('2d');
         new Chart(ctx3, {
             type: 'bar',
@@ -1402,29 +1348,21 @@ $presences_calendrier = getPresencesPourCalendrier();
         });
     }
     
-    // Fonction pour mettre à jour les couleurs des graphiques selon le thème
     function updateChartColors() {
-        // Cette fonction pourrait être utilisée pour mettre à jour les graphiques
-        // lorsqu'on change de thème dynamiquement
+
         console.log('Mise à jour des couleurs des graphiques pour le thème');
     }
     
-    // Fonction pour voir le profil d'un employé
     function voirProfil(employeId) {
-        // Rediriger vers la page de profil de l'employé
         window.location.href = `profile_employe.php?id=${employeId}`;
     }
     
-    // Fonction pour voir l'historique d'un employé
     function voirHistorique(employeId) {
-        // Rediriger vers la page d'historique de l'employé
         window.location.href = `historique_employe.php?id=${employeId}`;
     }
     
-    // Fonction pour envoyer un rappel à un employé absent
     function envoyerRappel(employeId) {
         if (confirm('Voulez-vous envoyer un rappel à cet employé ?')) {
-            // Simulation d'envoi de rappel
             setTimeout(() => {
                 showNotification('Rappel envoyé avec succès', 'success');
             }, 500);
@@ -1454,7 +1392,6 @@ $presences_calendrier = getPresencesPourCalendrier();
         }
     }
     
-    // Fonction pour effacer la recherche
     function clearSearch() {
         document.getElementById('searchAbsences').value = '';
         const rows = document.querySelectorAll('#absencesTable tbody tr');
@@ -1465,7 +1402,6 @@ $presences_calendrier = getPresencesPourCalendrier();
         showNotification('Recherche effacée', 'info');
     }
     
-    // Fonction pour mettre à jour le compteur d'absences
     function updateAbsencesCount(count) {
         const footer = document.querySelector('#absencesTable')?.nextElementSibling;
         if (footer) {
@@ -1473,7 +1409,6 @@ $presences_calendrier = getPresencesPourCalendrier();
         }
     }
     
-    // Fonction pour exporter les absences en CSV
     function exportAbsencesCSV() {
         const table = document.getElementById('absencesTable');
         const rows = table.querySelectorAll('tr');
@@ -1484,7 +1419,6 @@ $presences_calendrier = getPresencesPourCalendrier();
             const cells = row.querySelectorAll('th, td');
             
             cells.forEach(cell => {
-                // Nettoyer le texte des icônes
                 let cellText = cell.textContent
                     .replace(/[\n\r]+/g, ' ')
                     .replace(/\s+/g, ' ')
@@ -1514,7 +1448,6 @@ $presences_calendrier = getPresencesPourCalendrier();
         showNotification('Export CSV réussi', 'success');
     }
     
-    // Fonction utilitaire pour afficher des notifications
     function showNotification(message, type) {
         const alertClass = type === 'success' ? 'alert-success' : 
                           type === 'error' ? 'alert-error' : 
@@ -1534,13 +1467,11 @@ $presences_calendrier = getPresencesPourCalendrier();
         const pageHeader = document.querySelector('.page-header');
         mainContent.insertBefore(alertDiv, pageHeader.nextSibling);
         
-        // Supprimer l'alerte après 5 secondes
         setTimeout(() => {
             alertDiv.remove();
         }, 5000);
     }
     
-    // Gestion du thème auto
     function handleThemeChange() {
         const theme = document.documentElement.getAttribute('data-theme');
         if (theme === 'auto') {
@@ -1550,10 +1481,8 @@ $presences_calendrier = getPresencesPourCalendrier();
         }
     }
     
-    // Écouter les changements de thème système
     window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', handleThemeChange);
     
-    // Appliquer le thème auto au chargement
     handleThemeChange();
     </script>
 </body>
