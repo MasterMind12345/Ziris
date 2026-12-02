@@ -2,7 +2,6 @@
 session_start();
 require_once 'config/database.php';
 
-// Vérifier si l'utilisateur est déjà connecté
 if (isset($_SESSION['user_id'])) {
     header('Location: employee/dashboard.php');
     exit;
@@ -26,14 +25,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $error = "Le mot de passe doit contenir au moins 6 caractères.";
     } else {
         try {
-            // Vérifier si l'email existe déjà
             $stmt = $pdo->prepare("SELECT id FROM users WHERE email = ?");
             $stmt->execute([$email]);
             
             if ($stmt->fetch()) {
                 $error = "Cet email est déjà utilisé.";
             } else {
-                // Créer le compte
                 $hashed_password = password_hash($password, PASSWORD_DEFAULT);
                 $stmt = $pdo->prepare("INSERT INTO users (nom, email, password, poste_id) VALUES (?, ?, ?, ?)");
                 $stmt->execute([$nom, $email, $hashed_password, $poste_id]);
@@ -52,7 +49,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-// Récupérer la liste des postes
 try {
     $stmt = $pdo->query("SELECT id, nom FROM postes ORDER BY nom");
     $postes = $stmt->fetchAll();
@@ -68,7 +64,6 @@ try {
     <title>Inscription - Zirise</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 
-    <!-- PWA Meta Tags -->
 <meta name="theme-color" content="#4361ee"/>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -76,7 +71,6 @@ try {
 <link rel="apple-touch-icon" href="icons/icon-152x152.png">
 <link rel="manifest" href="manifest.json">
 
-<!-- PWA Configuration -->
 <link rel="manifest" href="manifest.json">
 <link rel="stylesheet" href="pwa-install.css">
 <script src="pwa-install.js" defer></script>
@@ -86,7 +80,6 @@ try {
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Ziris">
 
-<!-- CSS existant -->
 <link rel="stylesheet" href="../css/employee.css">
 <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
     <style>
