@@ -17,27 +17,22 @@ try {
     die("Erreur de base de données.");
 }
 
-// Récupérer les préférences utilisateur
 try {
     $stmt = $pdo->prepare("SELECT * FROM user_preferences WHERE user_id = ?");
     $stmt->execute([$user_id]);
     $preferences = $stmt->fetch();
     
     if (!$preferences) {
-        // Créer des préférences par défaut
         $stmt = $pdo->prepare("INSERT INTO user_preferences (user_id, theme, font_size, notifications, accessibility_mode) VALUES (?, 'light', 'medium', 1, 0)");
         $stmt->execute([$user_id]);
-        // Re-récupérer les préférences après insertion
         $stmt = $pdo->prepare("SELECT * FROM user_preferences WHERE user_id = ?");
         $stmt->execute([$user_id]);
         $preferences = $stmt->fetch();
     }
 } catch(PDOException $e) {
-    // Si la table n'existe pas, utiliser des valeurs par défaut
     $preferences = ['theme' => 'light', 'font_size' => 'medium', 'notifications' => 1, 'accessibility_mode' => 0];
 }
 
-// Traitement du formulaire de mise à jour des paramètres
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $theme = $_POST['theme'] ?? 'light';
     $font_size = $_POST['font_size'] ?? 'medium';
@@ -45,13 +40,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $accessibility_mode = isset($_POST['accessibility_mode']) ? 1 : 0;
     
     try {
-        // Vérifier d'abord si l'utilisateur a déjà des préférences
         $stmt = $pdo->prepare("SELECT id FROM user_preferences WHERE user_id = ?");
         $stmt->execute([$user_id]);
         $existing_preferences = $stmt->fetch();
         
         if ($existing_preferences) {
-            // Mettre à jour les préférences existantes
             $stmt = $pdo->prepare("
                 UPDATE user_preferences 
                 SET theme = ?, font_size = ?, notifications = ?, accessibility_mode = ?, updated_at = CURRENT_TIMESTAMP 
@@ -60,7 +53,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $result = $stmt->execute([$theme, $font_size, $notifications, $accessibility_mode, $user_id]);
             
             if ($result) {
-                // Recharger les préférences depuis la base
                 $stmt = $pdo->prepare("SELECT * FROM user_preferences WHERE user_id = ?");
                 $stmt->execute([$user_id]);
                 $preferences = $stmt->fetch();
@@ -72,7 +64,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $message_type = "error";
             }
         } else {
-            // Insérer de nouvelles préférences
             $stmt = $pdo->prepare("
                 INSERT INTO user_preferences (user_id, theme, font_size, notifications, accessibility_mode) 
                 VALUES (?, ?, ?, ?, ?)
@@ -99,7 +90,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-// Déterminer le thème actuel pour l'affichage - DIRECTEMENT depuis la BD
 $currentTheme = $preferences['theme'] ?? 'light';
 ?>
 <html lang="fr" data-theme="<?php echo $currentTheme; ?>">
@@ -110,7 +100,6 @@ $currentTheme = $preferences['theme'] ?? 'light';
     
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
 
-    <!-- PWA Meta Tags -->
     <meta name="theme-color" content="#4361ee"/>
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -126,7 +115,6 @@ $currentTheme = $preferences['theme'] ?? 'light';
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
 </head>
 <body>
-    <!-- Header -->
     <header class="employee-header">
         <div class="header-content">
             <div class="header-left">
@@ -158,7 +146,6 @@ $currentTheme = $preferences['theme'] ?? 'light';
         </div>
     </header>
 
-    <!-- Navigation -->
     <nav class="employee-nav">
         <div class="nav-content">
             <a href="dashboard.php" class="nav-item">
@@ -199,7 +186,6 @@ $currentTheme = $preferences['theme'] ?? 'light';
 
         <form method="POST" id="settingsForm">
             <div class="settings-container">
-                <!-- Section Apparence -->
                 <div class="settings-section">
                     <div class="section-header">
                         <h2><i class="fas fa-palette"></i> Apparence</h2>
@@ -207,7 +193,6 @@ $currentTheme = $preferences['theme'] ?? 'light';
                     </div>
                     
                     <div class="settings-grid">
-                        <!-- Mode Sombre/Clair -->
                         <div class="setting-card">
                             <div class="setting-info">
                                 <h3>Thème</h3>
@@ -236,7 +221,6 @@ $currentTheme = $preferences['theme'] ?? 'light';
                             </div>
                         </div>
 
-                        <!-- Taille de police -->
                         <div class="setting-card">
                             <div class="setting-info">
                                 <h3>Taille du texte</h3>
@@ -267,7 +251,6 @@ $currentTheme = $preferences['theme'] ?? 'light';
                     </div>
                 </div>
 
-                <!-- Section Accessibilité -->
                 <div class="settings-section">
                     <div class="section-header">
                         <h2><i class="fas fa-universal-access"></i> Accessibilité</h2>
@@ -275,7 +258,6 @@ $currentTheme = $preferences['theme'] ?? 'light';
                     </div>
                     
                     <div class="settings-grid">
-                        <!-- Mode Accessibilité -->
                         <div class="setting-card">
                             <div class="setting-info">
                                 <h3>Mode Accessibilité</h3>
@@ -291,7 +273,6 @@ $currentTheme = $preferences['theme'] ?? 'light';
                     </div>
                 </div>
 
-                <!-- Section Notifications -->
                 <div class="settings-section">
                     <div class="section-header">
                         <h2><i class="fas fa-bell"></i> Notifications</h2>
@@ -299,7 +280,6 @@ $currentTheme = $preferences['theme'] ?? 'light';
                     </div>
                     
                     <div class="settings-grid">
-                        <!-- Notifications générales -->
                         <div class="setting-card">
                             <div class="setting-info">
                                 <h3>Notifications</h3>
@@ -315,7 +295,6 @@ $currentTheme = $preferences['theme'] ?? 'light';
                     </div>
                 </div>
 
-                <!-- Actions -->
                 <div class="settings-actions">
                     <button type="submit" class="btn btn-primary btn-save">
                         <i class="fas fa-save"></i> Enregistrer les modifications
@@ -329,7 +308,6 @@ $currentTheme = $preferences['theme'] ?? 'light';
     </main>
 
     <style>
-        /* Variables CSS pour les thèmes */
         :root {
             --primary: #4361ee;
             --primary-dark: #3a56d4;
@@ -344,7 +322,6 @@ $currentTheme = $preferences['theme'] ?? 'light';
             --shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
             --transition: all 0.3s ease;
             
-            /* Variables pour le thème clair */
             --bg-primary: #ffffff;
             --bg-secondary: #f8f9fa;
             --bg-card: #ffffff;
@@ -353,7 +330,6 @@ $currentTheme = $preferences['theme'] ?? 'light';
             --border-color: #e9ecef;
         }
 
-        /* Thème sombre */
         [data-theme="dark"] {
             --bg-primary: #121212;
             --bg-secondary: #1e1e1e;
@@ -364,7 +340,6 @@ $currentTheme = $preferences['theme'] ?? 'light';
             --shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
         }
 
-        /* Styles généraux */
         * {
             margin: 0;
             padding: 0;
@@ -379,7 +354,6 @@ $currentTheme = $preferences['theme'] ?? 'light';
             line-height: 1.6;
         }
 
-        /* Header */
         .employee-header {
             background: var(--bg-card);
             box-shadow: var(--shadow);
@@ -495,7 +469,6 @@ $currentTheme = $preferences['theme'] ?? 'light';
             border-bottom-color: var(--primary);
         }
 
-        /* Main Content */
         .employee-main {
             max-width: 1200px;
             margin: 0 auto;
@@ -503,7 +476,6 @@ $currentTheme = $preferences['theme'] ?? 'light';
             background: var(--bg-primary);
         }
 
-        /* Page Header */
         .page-header {
             margin-bottom: 30px;
         }
@@ -518,7 +490,6 @@ $currentTheme = $preferences['theme'] ?? 'light';
             color: var(--text-secondary);
         }
 
-        /* Alert Messages */
         .alert {
             padding: 15px 20px;
             border-radius: 10px;
@@ -624,7 +595,6 @@ $currentTheme = $preferences['theme'] ?? 'light';
             gap: 15px;
         }
 
-        /* Theme Toggle */
         .theme-toggle {
             display: flex;
             gap: 10px;
@@ -705,7 +675,6 @@ $currentTheme = $preferences['theme'] ?? 'light';
             box-shadow: 0 2px 8px rgba(67, 97, 238, 0.3);
         }
 
-        /* Toggle Switch */
         .toggle-switch {
             position: relative;
             display: inline-block;
@@ -751,7 +720,6 @@ $currentTheme = $preferences['theme'] ?? 'light';
             transform: translateX(30px);
         }
 
-        /* Buttons */
         .btn {
             padding: 12px 20px;
             border: none;
@@ -789,7 +757,6 @@ $currentTheme = $preferences['theme'] ?? 'light';
             box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
         }
 
-        /* Settings Actions */
         .settings-actions {
             display: flex;
             gap: 15px;
@@ -804,7 +771,6 @@ $currentTheme = $preferences['theme'] ?? 'light';
             font-size: 16px;
         }
 
-        /* Animations */
         .fade-in {
             animation: fadeIn 0.6s ease;
         }
@@ -887,12 +853,10 @@ $currentTheme = $preferences['theme'] ?? 'light';
     </style>
 
 <script>
-    // Gestion du formulaire
     document.addEventListener('DOMContentLoaded', function() {
         const btnReset = document.getElementById('btnReset');
         const form = document.getElementById('settingsForm');
         
-        // Réinitialiser les paramètres
         btnReset.addEventListener('click', function() {
             if (confirm('Êtes-vous sûr de vouloir réinitialiser tous les paramètres ?')) {
                 document.querySelector('input[name="theme"][value="light"]').checked = true;
@@ -900,15 +864,12 @@ $currentTheme = $preferences['theme'] ?? 'light';
                 document.querySelector('input[name="notifications"]').checked = true;
                 document.querySelector('input[name="accessibility_mode"]').checked = false;
                 
-                // Mettre à jour l'affichage immédiatement
                 document.documentElement.setAttribute('data-theme', 'light');
                 
-                // Soumettre le formulaire pour sauvegarder les changements
                 form.submit();
             }
         });
         
-        // Appliquer le thème sélectionné immédiatement (pour preview)
         document.querySelectorAll('input[name="theme"]').forEach(radio => {
             radio.addEventListener('change', function() {
                 const selectedTheme = this.value;
@@ -916,7 +877,6 @@ $currentTheme = $preferences['theme'] ?? 'light';
             });
         });
         
-        // Animation des cartes
         const cards = document.querySelectorAll('.setting-card');
         cards.forEach((card, index) => {
             card.style.animationDelay = (index * 0.1) + 's';
