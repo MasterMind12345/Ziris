@@ -1,5 +1,4 @@
 
-// pwa-install.js - Version corrigée
 class PWAInstall {
     constructor() {
         this.deferredPrompt = null;
@@ -14,14 +13,12 @@ class PWAInstall {
     init() {
         console.log('[PWA Install] Initialisation');
         
-        // Ne pas afficher sur les pages admin/login
         if (window.location.pathname.includes('/admin/') || 
             window.location.pathname.includes('/login.php') ||
             window.location.pathname.includes('/register.php')) {
             return;
         }
         
-        // Si déjà en mode standalone, ne rien faire
         if (this.isStandalone) {
             console.log('[PWA Install] Déjà en mode standalone');
             return;
@@ -68,7 +65,6 @@ class PWAInstall {
     }
 
     setupEventListeners() {
-        // Événement standard d'installation
         window.addEventListener('beforeinstallprompt', (e) => {
             console.log('[PWA Install] beforeinstallprompt déclenché');
             e.preventDefault();
@@ -76,31 +72,26 @@ class PWAInstall {
             this.showBanner();
         });
 
-        // Installation manuelle
         this.installButton.addEventListener('click', () => {
             this.installApp();
         });
 
-        // Fermeture de la bannière
         document.getElementById('pwa-dismiss-btn').addEventListener('click', () => {
             this.hideBanner();
             localStorage.setItem('pwa-dismissed', Date.now().toString());
         });
 
-        // Fermeture avec le bouton X
         document.getElementById('pwa-close-btn').addEventListener('click', () => {
             this.hideBanner();
             localStorage.setItem('pwa-dismissed', Date.now().toString());
         });
 
-        // Confirmation d'installation
         window.addEventListener('appinstalled', (evt) => {
             console.log('[PWA Install] PWA installée avec succès');
             this.hideBanner();
             this.showSuccessMessage();
             localStorage.setItem('pwa-installed', 'true');
             
-            // Rediriger vers la page de dashboard après installation
             setTimeout(() => {
                 if (!window.location.pathname.includes('dashboard.php')) {
                     window.location.href = 'https://ziris.global-logistique.com/employee/dashboard.php';
@@ -113,7 +104,6 @@ class PWAInstall {
         console.log('[PWA Install] Tentative d\'installation');
         
         if (this.deferredPrompt) {
-            // Méthode standard pour Chrome/Edge
             try {
                 this.deferredPrompt.prompt();
                 const { outcome } = await this.deferredPrompt.userChoice;
@@ -131,7 +121,6 @@ class PWAInstall {
                 this.showManualInstallInstructions();
             }
         } else {
-            // Fallback pour les autres navigateurs
             this.showManualInstallInstructions();
         }
     }
@@ -139,25 +128,22 @@ class PWAInstall {
     checkPWAEligibility() {
         console.log('[PWA Install] Vérification éligibilité');
         
-        // Vérifier si l'app n'est pas déjà installée
         if (localStorage.getItem('pwa-installed') === 'true') {
             console.log('[PWA Install] Déjà installée selon localStorage');
             return;
         }
 
-        // Afficher la bannière même sans beforeinstallprompt (après un délai)
         setTimeout(() => {
             if (!this.isStandalone && !this.deferredPrompt) {
                 console.log('[PWA Install] Affichage forcé de la bannière');
                 this.showBanner();
             }
-        }, 5000); // Afficher après 5 secondes
+        }, 5000);
     }
 
     showBanner() {
         console.log('[PWA Install] Affichage bannière');
         
-        // Vérifier si déjà rejeté récemment (moins de 7 jours)
         const lastDismissed = localStorage.getItem('pwa-dismissed');
         if (lastDismissed) {
             const daysSinceDismiss = (Date.now() - parseInt(lastDismissed)) / (1000 * 60 * 60 * 24);
@@ -167,13 +153,11 @@ class PWAInstall {
             }
         }
 
-        // Vérifier si déjà installée
         if (localStorage.getItem('pwa-installed') === 'true') {
             console.log('[PWA Install] Déjà installée');
             return;
         }
 
-        // Afficher la bannière
         setTimeout(() => {
             this.installBanner.style.display = 'flex';
             setTimeout(() => {
@@ -261,14 +245,12 @@ class PWAInstall {
         
         document.body.appendChild(modal);
         
-        // Fermer en cliquant à l'extérieur
         modal.addEventListener('click', (e) => {
             if (e.target === modal) {
                 modal.remove();
             }
         });
         
-        // Style pour le modal
         modal.style.cssText = `
             position: fixed;
             top: 0;
@@ -336,7 +318,6 @@ class PWAInstall {
             color: #666;
         `;
         
-        // Ajouter les animations
         const style = document.createElement('style');
         style.textContent = `
             @keyframes fadeIn {
@@ -400,7 +381,6 @@ class PWAInstall {
             }, 300);
         }, 5000);
         
-        // Ajouter l'animation si elle n'existe pas
         if (!document.getElementById('pwa-animations')) {
             const style = document.createElement('style');
             style.id = 'pwa-animations';
@@ -467,7 +447,6 @@ class PWAInstall {
     }
 
     loadCSS() {
-        // Charger le CSS pour la bannière
         const link = document.createElement('link');
         link.rel = 'stylesheet';
         link.href = 'https://ziris.global-logistique.com/pwa-install.css';
@@ -475,9 +454,7 @@ class PWAInstall {
     }
 }
 
-// Initialisation
 document.addEventListener('DOMContentLoaded', () => {
-    // Attendre un peu avant d'initialiser pour ne pas surcharger le chargement
     setTimeout(() => {
         new PWAInstall();
     }, 1000);
