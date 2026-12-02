@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="fr" class="arrivee">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fonctionnalités de Ziris</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,600&display=swap" rel="stylesheet">
+<style>
+/*
+  VOICE   : document de référence, sobre et factuel ; chaque ligne décrit ce que le code fait.
+  IDEA    : une fiche produit qui suit la journée de travail, du pointage au bulletin de paie.
+  PICTURE : la chaîne « Du pointage à la fiche de paie », qui sert aussi de sommaire.
+  COLOUR and TYPE : violet ZIRIS #402a87 sur blanc pur, noir teinté du même violet en sombre ;
+            bleu #0865a4 relevé dans les références de Russel pour l'administration.
+            DM Sans seule, 400 et 600, tailles 14 · 16 · 20 · 36.
+  LAYOUT  : sommaire collant à gauche au-delà de 1 024 px, liste à deux colonnes par module.
+  Échelles : espacement 4 · 8 · 12 · 16 · 24 · 32 · 48 · 64, rayons 4 · 8 · 12,
+            courbe et durées de interface-humaine (GitLab mesuré le 9 novembre 2026).
+*/
+:root {
+  --violet: #402a87;
+  --texte-fort: #17151f;
+  --texte: #3a3746;
+  --texte-discret: #625e70;
+  --fond: #ffffff;
+  --fond-appuye: #ecebf1;
+  --bordure: #dedce5;
+  --bordure-forte: #c1bdcb;
+  --lien: #402a87;
+  --focus: #5b3fc4;
+  --etiq-employe-fond: #eeebf7; --etiq-employe: #402a87;
+  --etiq-admin-fond: #e6f0f8;   --etiq-admin: #0a5c94;
+  --etiq-commun-fond: #ecebf1;  --etiq-commun: #3a3746;
+  --grain: none;
+
+  --police: 'DM Sans', system-ui, sans-serif;
+  --t-14: 0.875rem;
+  --t-16: 1rem;
+  --t-20: 1.25rem;
+  --t-36: clamp(1.875rem, 1.5rem + 1.2vw, 2.25rem);
+
+  --r-enfant: 4px;
+  --r-controle: 8px;
+  --r-region: 12px;
+  --sortie: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --pas: 240ms;
+  color-scheme: light;
+}
+/* Noir teinté du violet, avec un grain à 5 % pour qu'il vive. Valeurs dupliquées : light-dark() exclut les vieux téléphones. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme=light]) {
+    --violet: #8f74e8; --texte-fort: #ffffff; --texte: #e8e6ef; --texte-discret: #aaa5b9;
+    --fond: #16141d; --fond-appuye: #24212e; --bordure: #2e2a3a; --bordure-forte: #453f55;
+    --lien: #b9a6ff; --focus: #b9a6ff;
+    --etiq-employe-fond: #2a2340; --etiq-employe: #b9a6ff;
+    --etiq-admin-fond: #10283a;   --etiq-admin: #9fd0ff;
+    --etiq-commun-fond: #24212e;  --etiq-commun: #e8e6ef;
+    --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+    color-scheme: dark;
+  }
+}
+:root[data-theme=dark] {
+  --violet: #8f74e8; --texte-fort: #ffffff; --texte: #e8e6ef; --texte-discret: #aaa5b9;
+  --fond: #16141d; --fond-appuye: #24212e; --bordure: #2e2a3a; --bordure-forte: #453f55;
+  --lien: #b9a6ff; --focus: #b9a6ff;
+  --etiq-employe-fond: #2a2340; --etiq-employe: #b9a6ff;
+  --etiq-admin-fond: #10283a;   --etiq-admin: #9fd0ff;
+  --etiq-commun-fond: #24212e;  --etiq-commun: #e8e6ef;
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+  color-scheme: dark;
+}
+:root[data-theme=light] { color-scheme: light; }
+
+*, *::before, *::after { box-sizing: border-box; min-width: 0; }
+html { scroll-padding-top: 24px; }
+body {
+  margin: 0;
+  font: 400 var(--t-16)/1.5 var(--police);
+  font-optical-sizing: auto;
+  color: var(--texte);
+  background: var(--fond) var(--grain);
+  -webkit-font-smoothing: antialiased;
+  overflow-x: clip;
+}
+h1, h2 { margin: 0; color: var(--texte-fort); font-weight: 600; text-wrap: balance; }
+h1 { font-size: var(--t-36); line-height: 1.22; letter-spacing: -0.02em; }
+h2 { font-size: var(--t-20); line-height: 1.4; letter-spacing: -0.01em; }
+p { margin: 0; text-wrap: pretty; }
+a { color: var(--lien); text-decoration: none; transition: color 200ms ease; }
+a:hover { text-decoration: underline; text-underline-offset: 2px; }
+:focus-visible {
+  outline: none;
+  border-radius: var(--r-enfant);
+  box-shadow: 0 0 0 1px var(--fond), 0 0 0 3px var(--focus);
+  transition: box-shadow 200ms var(--sortie);
+}
+
+.page { max-width: 1280px; margin: 0 auto; padding: 0 16px; }
+@media (min-width: 720px) { .page { padding: 0 32px; } }
+
+/* En-tête */
+.tete { padding: 48px 0 32px; display: grid; gap: 16px; }
+.marque { display: flex; align-items: center; gap: 8px; color: var(--texte-fort); font-weight: 600; }
+.monogramme {
+  display: grid; place-items: center; width: 24px; height: 24px;
+  border-radius: var(--r-enfant); background: var(--violet); color: var(--fond);
+  font-size: var(--t-14);
+}
+.tete-corps { display: grid; gap: 32px; }
+.tete-texte { display: grid; gap: 16px; align-content: start; }
+.chapeau { max-width: 65ch; }
+@media (min-width: 1024px) { .tete-corps { grid-template-columns: minmax(0, 1fr) 400px; gap: 48px; } }
+/* La fiche d'identité du produit : des faits, pas un slogan. */
+.fiche { margin: 0; border-top: 1px solid var(--bordure); font-size: var(--t-14); line-height: 20px; }
+.fiche div { display: grid; grid-template-columns: 8rem minmax(0, 1fr); gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--bordure); }
+.fiche dt { color: var(--texte-discret); }
+.fiche dd { margin: 0; color: var(--texte-fort); font-variant-numeric: tabular-nums; }
+
+/* La chaîne : le seul moment animé de la page. */
+.chaine { border: 1px solid var(--bordure); border-radius: var(--r-region); padding: 24px; display: grid; gap: 24px; }
+.chaine-tete { display: grid; gap: 4px; }
+.chaine-tete p { font-size: var(--t-14); line-height: 20px; color: var(--texte-discret); }
+.piste { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; }
+.piste li { position: relative; }
+.piste a { display: grid; gap: 4px; color: inherit; border-radius: var(--r-enfant); }
+.piste a:hover { text-decoration: none; }
+.piste a:hover strong { text-decoration: underline; text-underline-offset: 2px; }
+.noeud {
+  position: relative; z-index: 1; width: 16px; height: 16px; margin-bottom: 8px;
+  border: 2px solid var(--violet); border-radius: 50%; background: var(--violet);
+}
+.piste li:not(:last-child)::after {
+  content: ""; position: absolute; top: 7px; left: 8px; width: calc(100% + 16px); height: 2px;
+  background: var(--violet); transform-origin: left center;
+}
+.piste strong { color: var(--texte-fort); font-weight: 600; }
+.piste span.sous { font-size: var(--t-14); line-height: 20px; color: var(--texte-discret); }
+@media (max-width: 719px) {
+  .piste { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .piste a { grid-template-columns: 16px minmax(0, 1fr); column-gap: 12px; row-gap: 0; }
+  .noeud { grid-row: span 2; margin: 4px 0 0; }
+  .piste li:not(:last-child)::after { top: 12px; left: 7px; width: 2px; height: calc(100% + 16px); transform-origin: center top; }
+}
+
+/* Arrivée : un nœud s'allume, puis le trait rejoint le suivant (progression linéaire, synchronisée par le pas). */
+@keyframes allume { from { background: var(--fond); } }
+@keyframes trace-x { from { transform: scaleX(0); } }
+@keyframes trace-y { from { transform: scaleY(0); } }
+@media (prefers-reduced-motion: no-preference) {
+  .arrivee .noeud { animation: allume 120ms var(--sortie) calc(var(--i) * var(--pas)) both; }
+  .arrivee .piste li:not(:last-child)::after { animation: trace-x 120ms linear calc(var(--i) * var(--pas) + 120ms) both; }
+}
+@media (prefers-reduced-motion: no-preference) and (max-width: 719px) {
+  .arrivee .piste li:not(:last-child)::after { animation-name: trace-y; }
+}
+.piste li:nth-child(1) { --i: 0; } .piste li:nth-child(2) { --i: 1; } .piste li:nth-child(3) { --i: 2; }
+.piste li:nth-child(4) { --i: 3; } .piste li:nth-child(5) { --i: 4; }
+
+/* Corps : sommaire et modules */
+.corps { display: grid; gap: 32px; padding: 48px 0 64px; }
+@media (min-width: 1024px) { .corps { grid-template-columns: 240px minmax(0, 1fr); gap: 48px; } }
+
+.sommaire { font-size: var(--t-14); line-height: 20px; }
+.sommaire h2 { font-size: var(--t-14); line-height: 20px; color: var(--texte-discret); margin: 0 0 4px; }
+.sommaire ul { list-style: none; margin: 0; padding: 0; }
+.sommaire a {
+  display: flex; justify-content: space-between; gap: 8px; padding: 6px 8px;
+  border-radius: var(--r-enfant); color: var(--texte); transition: background-color 100ms var(--sortie);
+}
+.sommaire a:hover { background: var(--fond-appuye); text-decoration: none; }
+.sommaire a[aria-current=true] { color: var(--texte-fort); font-weight: 600; background: var(--fond-appuye); }
+.sommaire .nb { color: var(--texte-discret); font-variant-numeric: tabular-nums; font-weight: 400; }
+.sommaire a.vide { display: none; }
+@media (min-width: 1024px) {
+  .sommaire { position: sticky; top: 24px; align-self: start; max-height: calc(100vh - 48px); overflow-y: auto; display: grid; gap: 24px; padding-right: 4px; }
+}
+/* Sous 1 024 px : une rangée qui défile, sans retour à la ligne. */
+@media (max-width: 1023px) {
+  .sommaire { display: flex; align-items: center; gap: 8px; overflow-x: auto; padding-bottom: 8px; border-bottom: 1px solid var(--bordure); }
+  .sommaire h2 { flex: none; margin: 0 0 0 8px; white-space: nowrap; }
+  .sommaire div:first-child h2 { margin-left: 0; }
+  .sommaire div, .sommaire ul { display: contents; }
+  .sommaire li { flex: none; }
+  .sommaire a { white-space: nowrap; border: 1px solid var(--bordure); border-radius: var(--r-controle); }
+}
+/* L'attribut hidden doit gagner sur les display posés plus haut. */
+.ligne[hidden], .vide-etat[hidden], .module[hidden], .sommaire li:has(a.vide) { display: none; }
+
+.outils { display: flex; flex-wrap: wrap; align-items: end; gap: 8px 16px; margin-bottom: 16px; }
+.champ { display: grid; gap: 4px; flex: 1 1 320px; max-width: 400px; }
+.champ label { font-size: var(--t-14); line-height: 20px; font-weight: 600; color: var(--texte-fort); }
+.champ input {
+  height: 40px; padding: 0 12px; font: inherit; font-size: var(--t-16); color: var(--texte-fort);
+  background: var(--fond); border: 1px solid var(--bordure-forte); border-radius: var(--r-controle);
+  transition: border-color 200ms ease, box-shadow 200ms var(--sortie);
+}
+.champ input:focus-visible { border-color: var(--focus); border-radius: var(--r-controle); }
+.etat { font-size: var(--t-14); line-height: 20px; color: var(--texte-discret); font-variant-numeric: tabular-nums; padding-bottom: 10px; }
+
+.module { padding-top: 32px; }
+.module + .module { margin-top: 16px; }
+.module-tete { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.etiquette {
+  font-size: var(--t-14); line-height: 20px; padding: 2px 10px; border-radius: 9999px; white-space: nowrap;
+}
+.etiquette.employe { background: var(--etiq-employe-fond); color: var(--etiq-employe); }
+.etiquette.admin { background: var(--etiq-admin-fond); color: var(--etiq-admin); }
+.etiquette.commun { background: var(--etiq-commun-fond); color: var(--etiq-commun); }
+.module > p { margin-top: 4px; color: var(--texte-discret); max-width: 70ch; }
+
+.liste { margin: 16px 0 0; border-top: 1px solid var(--bordure); }
+.ligne {
+  display: grid; grid-template-columns: 15rem minmax(0, 1fr); gap: 4px 24px;
+  padding: 12px 0; border-bottom: 1px solid var(--bordure);
+}
+.ligne dt { color: var(--texte-fort); font-weight: 600; }
+.ligne dd { margin: 0; max-width: 70ch; }
+@media (max-width: 719px) { .ligne { grid-template-columns: minmax(0, 1fr); } }
+.nombre, .ligne dd .h { white-space: nowrap; }
+
+.vide-etat { display: grid; gap: 4px; padding: 48px 0; text-align: center; }
+.vide-etat strong { color: var(--texte-fort); font-weight: 600; }
+
+.pied { border-top: 1px solid var(--bordure); padding: 24px 0 48px; font-size: var(--t-14); line-height: 20px; color: var(--texte-discret); }
+
+@media print {
+  @page { size: A4; margin: 14mm 14mm 16mm; }
+  body { background: #fff; }
+  .sommaire, .outils { display: none; }
+  .corps { display: block; padding: 24px 0 0; }
+  .tete { padding-top: 0; }
+  .module { break-inside: auto; }
+  .module-tete, .module > p { break-after: avoid; }
+  .ligne { break-inside: avoid; }
+  .chaine { break-inside: avoid; }
+  a { color: inherit; }
+}
+</style>
+</head>
+<body>
+<div class="page">
+
+<header class="tete">
+  <div class="marque"><span class="monogramme" aria-hidden="true">Z</span>Ziris</div>
+  <div class="tete-corps">
+    <div class="tete-texte">
+      <h1>Fonctionnalités de Ziris</h1>
+      <p class="chapeau">Ziris gère la présence et la paie d’une équipe. L’employé pointe depuis son téléphone&nbsp;; l’administration suit les retards, les absences et les lieux de pointage, calcule les salaires et édite les bulletins de paie.</p>
+    </div>
+    <dl class="fiche">
+      <div><dt>Modules</dt><dd id="nb-modules">16</dd></div>
+      <div><dt>Fonctionnalités</dt><dd id="nb-total">101</dd></div>
+      <div><dt>Paie</dt><dd>Règles du Cameroun, en FCFA</dd></div>
+      <div><dt>Mise à jour</dt><dd>2 décembre 2026</dd></div>
+    </dl>
+  </div>
+</header>
+
+<section class="chaine" aria-labelledby="chaine-titre">
+  <div class="chaine-tete">
+    <h2 id="chaine-titre">Du pointage à la fiche de paie</h2>
+    <p>Le parcours d’une journée de travail dans Ziris. Chaque étape mène à son module.</p>
+  </div>
+  <ol class="piste">
+    <li><a href="#pointage"><span class="noeud" aria-hidden="true"></span><strong>Pointer</strong><span class="sous">QR code, GPS et heure exacte</span></a></li>
+    <li><a href="#lieux"><span class="noeud" aria-hidden="true"></span><strong>Contrôler</strong><span class="sous">Retards et lieux suspects</span></a></li>
+    <li><a href="#presences"><span class="noeud" aria-hidden="true"></span><strong>Suivre</strong><span class="sous">Présences, absences, calendrier</span></a></li>
+    <li><a href="#salaires"><span class="noeud" aria-hidden="true"></span><strong>Payer</strong><span class="sous">Heures pointées × taux horaire</span></a></li>
+    <li><a href="#fiches-de-paie"><span class="noeud" aria-hidden="true"></span><strong>Éditer le bulletin</strong><span class="sous">CNPS, IRPP et PDF</span></a></li>
+  </ol>
+</section>
+
+<div class="corps">
+  <nav class="sommaire" aria-label="Modules">
+    <div><h2>Espace employé</h2><ul>
+      <li><a href="#pointage">Pointage <span class="nb"></span></a></li>
+      <li><a href="#tableau-employe">Tableau de bord <span class="nb"></span></a></li>
+      <li><a href="#historique">Mes présences <span class="nb"></span></a></li>
+      <li><a href="#preferences">Préférences et aide <span class="nb"></span></a></li>
+    </ul></div>
+    <div><h2>Administration</h2><ul>
+      <li><a href="#accueil-admin">Tableau de bord <span class="nb"></span></a></li>
+      <li><a href="#employes">Employés et comptes <span class="nb"></span></a></li>
+      <li><a href="#postes">Postes <span class="nb"></span></a></li>
+      <li><a href="#presences">Suivi des présences <span class="nb"></span></a></li>
+      <li><a href="#lieux">Contrôle des lieux <span class="nb"></span></a></li>
+      <li><a href="#absences">Absences et ponctualité <span class="nb"></span></a></li>
+      <li><a href="#salaires">Salaires <span class="nb"></span></a></li>
+      <li><a href="#fiches-de-paie">Fiches de paie <span class="nb"></span></a></li>
+      <li><a href="#qr-code">QR code de pointage <span class="nb"></span></a></li>
+      <li><a href="#parametres">Paramètres et historique <span class="nb"></span></a></li>
+    </ul></div>
+    <div><h2>Socle commun</h2><ul>
+      <li><a href="#comptes">Comptes et sécurité <span class="nb"></span></a></li>
+      <li><a href="#application">Application mobile <span class="nb"></span></a></li>
+    </ul></div>
+  </nav>
+
+  <main>
+    <div class="outils">
+      <div class="champ">
+        <label for="recherche">Rechercher une fonctionnalité</label>
+        <input id="recherche" type="search" autocomplete="off" spellcheck="false">
+      </div>
+      <p class="etat" id="etat" aria-live="polite"></p>
+    </div>
+
+    <section class="module" id="pointage">
+      <div class="module-tete"><h2>Pointage</h2><span class="etiquette employe">Espace employé</span></div>
+      <p>L’employé pointe depuis son téléphone, sur son lieu de travail, en quatre temps.</p>
+      <dl class="liste">
+        <div class="ligne"><dt>Pointage par QR code</dt><dd>Le QR code affiché dans l’entreprise ouvre la page de pointage sur le téléphone de l’employé connecté.</dd></div>
+        <div class="ligne"><dt>Arrivée et départ</dt><dd>Deux pointages encadrent la journée&nbsp;; chacun enregistre l’heure, la date et la position.</dd></div>
+        <div class="ligne"><dt>Pause</dt><dd>Le début et la fin de la pause se pointent séparément, avec leur heure et leur lieu.</dd></div>
+        <div class="ligne"><dt>Calcul du retard</dt><dd>À l’arrivée, Ziris compte les minutes de retard par rapport à l’heure de début fixée par l’administration.</dd></div>
+        <div class="ligne"><dt>Position GPS</dt><dd>Chaque pointage enregistre la latitude et la longitude de l’employé, en haute précision quand le téléphone le permet.</dd></div>
+        <div class="ligne"><dt>Adresse du pointage</dt><dd>La position est traduite en adresse lisible (rue, quartier, ville, pays), enregistrée avec le pointage.</dd></div>
+        <div class="ligne"><dt>Carte en direct</dt><dd>Une carte montre la position de l’employé et son cercle de précision&nbsp;; elle s’ouvre en plein écran.</dd></div>
+        <div class="ligne"><dt>Précision du signal</dt><dd>Une jauge indique la précision du GPS en mètres&nbsp;; l’employé peut relancer la localisation ou forcer la haute précision.</dd></div>
+        <div class="ligne"><dt>Indice de confiance</dt><dd>Chaque position reçoit une note de 0 à 100 selon sa précision et la qualité de l’adresse trouvée.</dd></div>
+        <div class="ligne"><dt>Heure de l’appareil</dt><dd>Une horloge à la seconde affiche la date, le fuseau horaire et le décalage UTC&nbsp;; l’heure est figée au moment du pointage.</dd></div>
+        <div class="ligne"><dt>Confirmation avant envoi</dt><dd>Avant de valider, l’employé relit l’heure, la date et la position de son pointage.</dd></div>
+        <div class="ligne"><dt>Un pointage par étape</dt><dd>Une étape déjà pointée ne peut pas l’être de nouveau&nbsp;: une arrivée, une pause et un départ par jour.</dd></div>
+        <div class="ligne"><dt>État de la journée</dt><dd>La page indique où en est la journée (en attente, en cours, en pause, terminée) et l’heure de référence de chaque pointage.</dd></div>
+        <div class="ligne"><dt>Durée écoulée</dt><dd>Pendant la journée, le temps passé depuis l’arrivée se met à jour chaque minute.</dd></div>
+        <div class="ligne"><dt>Messages d’erreur GPS</dt><dd>Autorisation refusée, signal indisponible ou délai dépassé&nbsp;: chaque cas a son message et un bouton pour réessayer.</dd></div>
+      </dl>
+    </section>
+
+    <section class="module" id="tableau-employe">
+      <div class="module-tete"><h2>Tableau de bord</h2><span class="etiquette employe">Espace employé</span></div>
+      <p>La première page de l’employé résume sa journée et son mois.</p>
+      <dl class="liste">
+        <div class="ligne"><dt>Accueil</dt><dd>Le nom de l’employé, l’heure à la seconde et la date du jour.</dd></div>
+        <div class="ligne"><dt>Profil</dt><dd>Initiales, nom, poste et adresse e-mail.</dd></div>
+        <div class="ligne"><dt>Pointage du jour</dt><dd>L’état de la journée, les heures pointées et le retard éventuel, avec un accès direct au pointage.</dd></div>
+        <div class="ligne"><dt>Statistiques du mois</dt><dd>Jours de présence, nombre de retards, heures travaillées et taux de présence du mois en cours.</dd></div>
+        <div class="ligne"><dt>Historique récent</dt><dd>Les pointages du jour, de la semaine et du mois, avec un lien vers l’historique complet.</dd></div>
+      </dl>
+    </section>
+
+    <section class="module" id="historique">
+      <div class="module-tete"><h2>Mes présences</h2><span class="etiquette employe">Espace employé</span></div>
+      <p>L’employé retrouve chacun de ses pointages.</p>
+      <dl class="liste">
+        <div class="ligne"><dt>Filtre par période</dt><dd>Vue par jour, par semaine (du lundi au dimanche) ou par mois, autour d’une date choisie.</dd></div>
+        <div class="ligne"><dt>Détail de chaque journée</dt><dd>Date, heures d’arrivée et de départ, durée, retard en minutes ou mention «&nbsp;à l’heure&nbsp;», lieu d’arrivée et statut complété ou en cours.</dd></div>
+        <div class="ligne"><dt>Bilan personnel</dt><dd>Jours pointés, jours de retard, heures totales et taux de ponctualité sur tout l’historique.</dd></div>
+      </dl>
+    </section>
+
+    <section class="module" id="preferences">
+      <div class="module-tete"><h2>Préférences et aide</h2><span class="etiquette employe">Espace employé</span></div>
+      <p>Réglages personnels et guide d’utilisation intégré.</p>
+      <dl class="liste">
+        <div class="ligne"><dt>Thème clair ou sombre</dt><dd>L’employé choisit l’apparence de son espace&nbsp;; l’aperçu change avant l’enregistrement et le choix s’applique à toutes ses pages.</dd></div>
+        <div class="ligne"><dt>Guide de pointage</dt><dd>Les étapes du pointage, du scan du QR code au départ, et les conseils pour une bonne géolocalisation.</dd></div>
+        <div class="ligne"><dt>Questions fréquentes</dt><dd>Réponses dépliables aux questions courantes sur le pointage.</dd></div>
+        <div class="ligne"><dt>Contact du support</dt><dd>Adresse e-mail, téléphone et horaires d’ouverture du support.</dd></div>
+      </dl>
+    </section>
+
+    <section class="module" id="accueil-admin">
+      <div class="module-tete"><h2>Tableau de bord</h2><span class="etiquette admin">Administration</span></div>
+      <p>La page d’accueil de l’administration donne l’état de la journée.</p>
+      <dl class="liste">
+        <div class="ligne"><dt>Indicateurs du jour</dt><dd>Nombre d’employés, de présents, de retards et d’absents.</dd></div>
+        <div class="ligne"><dt>Activité récente</dt><dd>Les cinq derniers pointages, avec le nom de l’employé et l’heure.</dd></div>
+        <div class="ligne"><dt>Accès rapides</dt><dd>Raccourcis vers les employés, les présences, les postes, le QR code et les paramètres.</dd></div>
+        <div class="ligne"><dt>Contrôle de l’installation</dt><dd>Ziris vérifie que les tables essentielles de la base existent et signale celles qui manquent.</dd></div>
+      </dl>
+    </section>
+
+    <section class="module" id="employes">
+      <div class="module-tete"><h2>Employés et comptes</h2><span class="etiquette admin">Administration</span></div>
+      <p>Création et suivi des comptes de l’entreprise.</p>
+      <dl class="liste">
+        <div class="ligne"><dt>Création de compte</dt><dd>Nom, e-mail, poste et mot de passe&nbsp;; une case accorde les droits d’administrateur.</dd></div>
+        <div class="ligne"><dt>Contrôles à la création</dt><dd>E-mail valide et unique, mot de passe de 6&nbsp;caractères au moins, champs obligatoires vérifiés par le serveur.</dd></div>
+        <div class="ligne"><dt>Liste des comptes</dt><dd>Tous les comptes avec leur poste, leur rôle (administrateur ou employé) et leur date d’inscription.</dd></div>
+        <div class="ligne"><dt>Recherche instantanée</dt><dd>Un champ filtre la liste à la frappe, sur toutes les colonnes.</dd></div>
+        <div class="ligne"><dt>Export CSV</dt><dd>La liste des utilisateurs se télécharge au format CSV.</dd></div>
+        <div class="ligne"><dt>Suppression de compte</dt><dd>Après confirmation, le compte et son historique de présence sont supprimés en une seule opération&nbsp;; un administrateur ne peut pas supprimer son propre compte.</dd></div>
+      </dl>
+    </section>
+
+    <section class="module" id="postes">
+      <div class="module-tete"><h2>Postes</h2><span class="etiquette admin">Administration</span></div>
+      <p>Les postes organisent l’équipe et portent la configuration des salaires.</p>
+      <dl class="liste">
+        <div class="ligne"><dt>Création</dt><dd>Un poste se définit par son nom et une description.</dd></div>
+        <div class="ligne"><dt>Modification</dt><dd>Le nom et la description se corrigent depuis la liste.</dd></div>
+        <div class="ligne"><dt>Suppression protégée</dt><dd>Un poste occupé par au moins un employé ne peut pas être supprimé.</dd></div>
+        <div class="ligne"><dt>Répartition des effectifs</dt><dd>Nombre d’employés par poste.</dd></div>
+        <div class="ligne"><dt>Liste des postes</dt><dd>Nom, description, effectif et date de création, avec recherche.</dd></div>
+      </dl>
+    </section>
+
+    <section class="module" id="presences">
+      <div class="module-tete"><h2>Suivi des présences</h2><span class="etiquette admin">Administration</span></div>
+      <p>Tous les pointages de l’équipe, période par période.</p>
+      <dl class="liste">
+        <div class="ligne"><dt>Vue par période</dt><dd>Présences du jour, de la semaine ou du mois, autour d’une date de référence.</dd></div>
+        <div class="ligne"><dt>Bilan de la période</dt><dd>Nombre de pointages, à l’heure, en retard, avec pause, et lieux suspects.</dd></div>
+        <div class="ligne"><dt>Tableau détaillé</dt><dd>Employé, poste, date, arrivée, départ, début et fin de pause, retard, et lieu de chacun des quatre pointages.</dd></div>
+        <div class="ligne"><dt>Recherche</dt><dd>Un champ filtre le tableau à la frappe.</dd></div>
+        <div class="ligne"><dt>Export CSV</dt><dd>Les présences de la période se téléchargent au format CSV.</dd></div>
+        <div class="ligne"><dt>Impression</dt><dd>Le tableau s’imprime tel qu’il est affiché.</dd></div>
+      </dl>
+    </section>
+
+    <section class="module" id="lieux">
+      <div class="module-tete"><h2>Contrôle des lieux</h2><span class="etiquette admin">Administration</span></div>
+      <p>Chaque lieu de pointage est comparé aux lieux de travail autorisés.</p>
+      <dl class="liste">
+        <div class="ligne"><dt>Lieux autorisés</dt><dd>L’administration enregistre les lieux de travail de l’entreprise&nbsp;: nom, quartier, ville et pays.</dd></div>
+        <div class="ligne"><dt>Détection des lieux suspects</dt><dd>Un pointage dont l’adresse ne correspond pas à un quartier autorisé, puis à sa ville ou au nom du lieu, est marqué «&nbsp;lieu suspect&nbsp;» et sa ligne ressort en rouge.</dd></div>
+        <div class="ligne"><dt>Quatre pointages vérifiés</dt><dd>Arrivée, début de pause, fin de pause et départ sont contrôlés chacun.</dd></div>
+        <div class="ligne"><dt>Filtre des anomalies</dt><dd>Un bouton n’affiche que les pointages suspects.</dd></div>
+        <div class="ligne"><dt>Ajout depuis une anomalie</dt><dd>Un lieu suspect devient un lieu autorisé en un clic&nbsp;: nom, quartier et ville sont préremplis à partir de l’adresse.</dd></div>
+        <div class="ligne"><dt>Rapport d’anomalies</dt><dd>Un fichier texte liste, pour la période, chaque employé concerné, la date et les lieux suspects.</dd></div>
+      </dl>
+    </section>
+
+    <section class="module" id="absences">
+      <div class="module-tete"><h2>Absences et ponctualité</h2><span class="etiquette admin">Administration</span></div>
+      <p>Qui manque aujourd’hui, et qui arrive à l’heure dans la durée.</p>
+      <dl class="liste">
+        <div class="ligne"><dt>Indicateurs</dt><dd>Absents du jour, employés sans aucun pointage de la semaine, taux d’absence du mois et retard moyen sur 30&nbsp;jours.</dd></div>
+        <div class="ligne"><dt>Absents du jour</dt><dd>Les employés sans pointage aujourd’hui, avec leur poste, leur e-mail, leur dernière présence et leur retard moyen.</dd></div>
+        <div class="ligne"><dt>Classement de ponctualité</dt><dd>Les cinq employés les plus réguliers sur 30&nbsp;jours, classés par taux de présence puis par retard.</dd></div>
+        <div class="ligne"><dt>Calendrier des présences</dt><dd>Présences, retards et absences des trois derniers mois, en vue mois, semaine ou jour, avec le détail au clic.</dd></div>
+        <div class="ligne"><dt>Recherche, export et impression</dt><dd>La liste des absents se filtre, se télécharge au format CSV et s’imprime.</dd></div>
+      </dl>
+    </section>
+
+    <section class="module" id="salaires">
+      <div class="module-tete"><h2>Salaires</h2><span class="etiquette admin">Administration</span></div>
+      <p>Le salaire se calcule à partir des heures réellement pointées, en FCFA.</p>
+      <dl class="liste">
+        <div class="ligne"><dt>Salaire par poste</dt><dd>Salaire brut mensuel, jours travaillés par mois et heures par jour, fixés pour chaque poste.</dd></div>
+        <div class="ligne"><dt>Taux horaire automatique</dt><dd>Le taux horaire (salaire brut ÷ jours ÷ heures) se calcule pendant la saisie et s’enregistre avec le poste.</dd></div>
+        <div class="ligne"><dt>Heures payables</dt><dd>Chaque jour pointé compte à partir de l’heure de début officielle, pause d’une heure déduite, dans la limite de 8&nbsp;heures&nbsp;; un départ non pointé s’arrête à l’heure de fin officielle.</dd></div>
+        <div class="ligne"><dt>Calcul par employé</dt><dd>Jours présents, heures payables, retard cumulé, taux horaire et salaire brut (heures × taux horaire).</dd></div>
+        <div class="ligne"><dt>Présences déjà payées exclues</dt><dd>Le calcul reprend au lendemain de la dernière période payée et ne compte que les présences non payées.</dd></div>
+        <div class="ligne"><dt>Navigation par mois</dt><dd>Chaque mois se consulte séparément, avec passage au mois précédent ou suivant.</dd></div>
+        <div class="ligne"><dt>Statut de chaque employé</dt><dd>Poste non configuré, à payer, payé (avec la date du paiement) ou aucune heure.</dd></div>
+        <div class="ligne"><dt>Indicateurs de paie</dt><dd>Effectif, masse salariale du mois, heures restant à payer et nombre d’employés payés.</dd></div>
+        <div class="ligne"><dt>Enregistrement du paiement</dt><dd>Montant proposé d’après le calcul et ajustable, mode de paiement&nbsp;: virement, espèces, chèque, Mobile Money ou autre.</dd></div>
+        <div class="ligne"><dt>Clôture de la période</dt><dd>Le paiement enregistre la période payée et marque les présences correspondantes comme payées.</dd></div>
+        <div class="ligne"><dt>Totaux, export et impression</dt><dd>Le tableau totalise chaque colonne, se télécharge au format CSV et s’imprime.</dd></div>
+      </dl>
+    </section>
+
+    <section class="module" id="fiches-de-paie">
+      <div class="module-tete"><h2>Fiches de paie</h2><span class="etiquette admin">Administration</span></div>
+      <p>Le bulletin mensuel applique les retenues sociales et fiscales du Cameroun.</p>
+      <dl class="liste">
+        <div class="ligne"><dt>Bulletin mensuel</dt><dd>Pour un employé et un mois, le salaire de base se calcule à partir des heures payables et du taux horaire du poste.</dd></div>
+        <div class="ligne"><dt>13<sup>e</sup> et 14<sup>e</sup> mois</dt><dd>Deux cases ajoutent ces primes au bulletin.</dd></div>
+        <div class="ligne"><dt>Cotisation CNPS</dt><dd>Retenue salariale sur le brut, dans la limite du plafond&nbsp;: <span class="h">4,20&nbsp;%</span> jusqu’à <span class="h">750&#8239;000&nbsp;FCFA</span> par défaut.</dd></div>
+        <div class="ligne"><dt>IRPP</dt><dd>Impôt sur le net taxable, après un abattement de <span class="h">30&nbsp;%</span> pour frais professionnels, selon un barème mensuel de <span class="h">0 à 35&nbsp;%</span>.</dd></div>
+        <div class="ligne"><dt>CAC et CFC</dt><dd>Centimes additionnels communaux (<span class="h">10&nbsp;%</span> de l’IRPP) et contribution au Crédit foncier (<span class="h">1&nbsp;%</span>).</dd></div>
+        <div class="ligne"><dt>Taux paramétrables</dt><dd>Taux CNPS, plafond, taux CFC, taux CAC et abattement se modifient depuis l’écran, sans toucher au code.</dd></div>
+        <div class="ligne"><dt>Identité de l’entreprise</dt><dd>Raison sociale, adresse, ville, téléphone, e-mail, NIU, RCCM, numéro CNPS et logo.</dd></div>
+        <div class="ligne"><dt>Aperçu à l’écran</dt><dd>Gains, retenues et net à payer s’affichent avant l’édition.</dd></div>
+        <div class="ligne"><dt>Bulletin PDF</dt><dd>Document A4&nbsp;: en-tête de l’entreprise, identité et matricule de l’employé, rubriques, net à payer, calendrier de présence du mois et zones de signature.</dd></div>
+      </dl>
+    </section>
+
+    <section class="module" id="qr-code">
+      <div class="module-tete"><h2>QR code de pointage</h2><span class="etiquette admin">Administration</span></div>
+      <p>Le point d’entrée du pointage, à afficher sur le lieu de travail.</p>
+      <dl class="liste">
+        <div class="ligne"><dt>Génération automatique</dt><dd>Ziris produit le QR code qui mène à la page de pointage de l’entreprise.</dd></div>
+        <div class="ligne"><dt>Impression</dt><dd>Une page prête à imprimer réunit le QR code, son lien et la date.</dd></div>
+        <div class="ligne"><dt>Copie du lien</dt><dd>Le lien de pointage se copie en un clic.</dd></div>
+      </dl>
+    </section>
+
+    <section class="module" id="parametres">
+      <div class="module-tete"><h2>Paramètres et historique</h2><span class="etiquette admin">Administration</span></div>
+      <p>Les règles de la journée de travail et le compte de l’administrateur.</p>
+      <dl class="liste">
+        <div class="ligne"><dt>Horaires de référence</dt><dd>Début et fin de journée, début et fin de pause&nbsp;; le début et la fin de journée servent au calcul des retards et des heures payables.</dd></div>
+        <div class="ligne"><dt>Informations système</dt><dd>Nombre d’utilisateurs, pointages du jour et date de la dernière modification des réglages.</dd></div>
+        <div class="ligne"><dt>Historique des pointages</dt><dd>Les 100 derniers pointages avec arrivée, départ, retard et lieu&nbsp;; recherche et export CSV.</dd></div>
+        <div class="ligne"><dt>Profil administrateur</dt><dd>Nom, e-mail et mot de passe modifiables&nbsp;; changer de mot de passe exige l’ancien.</dd></div>
+        <div class="ligne"><dt>Apparence</dt><dd>Thème clair ou sombre pour l’administration, avec aperçu immédiat.</dd></div>
+      </dl>
+    </section>
+
+    <section class="module" id="comptes">
+      <div class="module-tete"><h2>Comptes et sécurité</h2><span class="etiquette commun">Socle commun</span></div>
+      <p>L’accès à Ziris et la protection des comptes.</p>
+      <dl class="liste">
+        <div class="ligne"><dt>Connexion par e-mail</dt><dd>E-mail et mot de passe&nbsp;; chacun arrive dans son espace selon son rôle.</dd></div>
+        <div class="ligne"><dt>Deux rôles</dt><dd>Administrateur et employé&nbsp;; chaque page vérifie le rôle avant de s’afficher.</dd></div>
+        <div class="ligne"><dt>Inscription des employés</dt><dd>Un employé crée son compte avec son nom, son e-mail, son poste et un mot de passe saisi deux fois.</dd></div>
+        <div class="ligne"><dt>Un appareil, un employé</dt><dd>Le téléphone est lié au premier compte qui s’y connecte&nbsp;; un autre compte ne peut plus s’y connecter, ce qui empêche de pointer pour un collègue.</dd></div>
+        <div class="ligne"><dt>Mots de passe hachés</dt><dd>Les mots de passe sont stockés hachés (bcrypt), jamais en clair.</dd></div>
+        <div class="ligne"><dt>Requêtes préparées</dt><dd>Les données saisies atteignent la base par des requêtes préparées.</dd></div>
+        <div class="ligne"><dt>Déconnexion</dt><dd>La déconnexion détruit la session et son cookie.</dd></div>
+      </dl>
+    </section>
+
+    <section class="module" id="application">
+      <div class="module-tete"><h2>Application mobile</h2><span class="etiquette commun">Socle commun</span></div>
+      <p>Ziris s’installe comme une application, sans passer par un magasin d’applications.</p>
+      <dl class="liste">
+        <div class="ligne"><dt>Installation</dt><dd>Ziris s’ajoute à l’écran d’accueil et s’ouvre en plein écran, avec son icône.</dd></div>
+        <div class="ligne"><dt>Aide à l’installation</dt><dd>Une bannière propose l’installation&nbsp;; à défaut, des instructions s’adaptent à l’iPhone, à Android ou à l’ordinateur.</dd></div>
+        <div class="ligne"><dt>Raccourcis</dt><dd>L’icône de l’application propose «&nbsp;Pointer présence&nbsp;» et «&nbsp;Voir mes présences&nbsp;».</dd></div>
+        <div class="ligne"><dt>Rappels de pointage</dt><dd>Des notifications rappellent l’arrivée à <span class="h">8&nbsp;h</span>, la pause à <span class="h">12&nbsp;h</span>, la reprise à <span class="h">13&nbsp;h&nbsp;30</span> et le départ à <span class="h">17&nbsp;h&nbsp;30</span>&nbsp;; «&nbsp;Pointer&nbsp;» ouvre la page de pointage.</dd></div>
+        <div class="ligne"><dt>Autorisation des notifications</dt><dd>Ziris demande l’autorisation, affiche son état et envoie une notification de test à la demande.</dd></div>
+        <div class="ligne"><dt>Mode hors ligne</dt><dd>Les pages déjà consultées restent accessibles sans réseau&nbsp;; sinon une page dédiée invite à réessayer.</dd></div>
+        <div class="ligne"><dt>Mise à jour automatique</dt><dd>Quand une nouvelle version est publiée, la page se recharge d’elle-même pour l’appliquer.</dd></div>
+      </dl>
+    </section>
+
+    <div class="vide-etat" id="vide" hidden>
+      <strong>Aucun résultat</strong>
+      <p>Modifiez votre recherche et réessayez.</p>
+    </div>
+  </main>
+</div>
+
+<footer class="pied">Document établi le 2 décembre 2026 à partir du code source de Ziris. Il recense les fonctionnalités en service&nbsp;; celles en cours de développement n’y figurent pas.</footer>
+</div>
+
+<script>
+{
+  const racine = document.documentElement;
+  // Le moment d'arrivée se joue une fois : la classe part quand les animations sont finies.
+  const finArrivee = () => Promise.all(document.getAnimations().map(a => a.finished)).then(() => racine.classList.remove('arrivee')).catch(() => racine.classList.remove('arrivee'));
+  requestAnimationFrame(() => requestAnimationFrame(finArrivee));
+
+  const modules = [...document.querySelectorAll('.module')];
+  const liens = [...document.querySelectorAll('.sommaire a')];
+  const lienDe = id => liens.find(a => a.hash === '#' + id);
+  const fmt = new Intl.NumberFormat('fr-FR');
+  const total = document.querySelectorAll('.ligne').length;
+  document.getElementById('nb-total').textContent = fmt.format(total);
+  document.getElementById('nb-modules').textContent = fmt.format(modules.length);
+
+  const sansAccent = s => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
+  const index = modules.map(m => ({
+    m,
+    titre: sansAccent(m.querySelector('h2').textContent),
+    lignes: [...m.querySelectorAll('.ligne')].map(l => ({ l, texte: sansAccent(l.textContent) }))
+  }));
+  const etat = document.getElementById('etat');
+  const vide = document.getElementById('vide');
+
+  const filtrer = q => {
+    const mots = sansAccent(q).split(/\s+/).filter(Boolean);
+    let visibles = 0;
+    for (const { m, titre, lignes } of index) {
+      let n = 0;
+      for (const { l, texte } of lignes) {
+        const ok = !mots.length || mots.every(w => texte.includes(w) || titre.includes(w));
+        l.hidden = !ok;
+        if (ok) n++;
+      }
+      m.hidden = n === 0;
+      visibles += n;
+      const a = lienDe(m.id);
+      if (a) {
+        a.querySelector('.nb').textContent = n;
+        a.classList.toggle('vide', n === 0);
+      }
+    }
+    vide.hidden = visibles > 0;
+    etat.textContent = !mots.length ? '' : visibles === 0 ? '' : visibles === 1 ? '1 fonctionnalité' : fmt.format(visibles) + ' fonctionnalités';
+  };
+  document.getElementById('recherche').addEventListener('input', e => filtrer(e.target.value));
+  filtrer('');
+
+  // Le sommaire suit la lecture.
+  const actif = new Map();
+  const suivi = new IntersectionObserver(entrees => {
+    for (const e of entrees) actif.set(e.target.id, e.isIntersecting);
+    const courant = modules.find(m => actif.get(m.id));
+    for (const a of liens) a.setAttribute('aria-current', courant && a.hash === '#' + courant.id ? 'true' : 'false');
+  }, { rootMargin: '0px 0px -70% 0px' });
+  for (const m of modules) suivi.observe(m);
+}
+</script>
+</body>
+</html>
