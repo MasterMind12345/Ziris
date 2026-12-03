@@ -1,5 +1,4 @@
 
-// pwa-notifications.js - Version corrigée
 class PWANotifications {
     constructor() {
         this.notificationsEnabled = false;
@@ -10,20 +9,16 @@ class PWANotifications {
     async init() {
         console.log('[PWA Notifications] Initialisation');
         
-        // Vérifier si les notifications sont supportées
         if (!('Notification' in window)) {
             console.warn('[PWA Notifications] Notifications non supportées par le navigateur');
             this.updateUIStatus('unsupported');
             return;
         }
 
-        // Enregistrer le Service Worker d'abord
         await this.registerServiceWorker();
         
-        // Vérifier les permissions
         await this.checkPermission();
         
-        // Mettre à jour l'interface
         this.updateUI();
     }
 
@@ -34,11 +29,9 @@ class PWANotifications {
         }
 
         try {
-            // CORRIGÉ : Chemin correct du Service Worker
             const registration = await navigator.serviceWorker.register('https://ziris.global-logistique.com/sw.js');
             console.log('[PWA Notifications] Service Worker enregistré:', registration);
             
-            // Attendre que le Service Worker soit actif
             if (registration.installing) {
                 await new Promise(resolve => {
                     registration.installing.addEventListener('statechange', () => {
@@ -49,7 +42,6 @@ class PWANotifications {
             
             this.serviceWorkerRegistered = true;
             
-            // Écouter les messages du Service Worker
             navigator.serviceWorker.addEventListener('message', event => {
                 console.log('[PWA Notifications] Message du Service Worker:', event.data);
             });
@@ -67,15 +59,12 @@ class PWANotifications {
         
         this.notificationsEnabled = permission === 'granted';
         
-        // Si la permission n'a jamais été demandée, la demander automatiquement
         if (permission === 'default') {
-            // Attendre un peu avant de demander pour ne pas être trop intrusif
             setTimeout(async () => {
                 await this.requestPermission();
             }, 3000);
         }
         
-        // Sauvegarder la préférence
         this.savePreference(this.notificationsEnabled);
         
         return this.notificationsEnabled;
@@ -97,11 +86,9 @@ class PWANotifications {
             this.savePreference(this.notificationsEnabled);
             
             if (this.notificationsEnabled) {
-                // Envoyer un message au Service Worker pour activer les rappels
                 await this.syncWithServiceWorker();
                 this.showWelcomeNotification();
                 
-                // Afficher un message de confirmation
                 this.showMessage('success', '✅ Notifications activées avec succès !');
             } else {
                 this.showMessage('warning', '🔕 Vous avez refusé les notifications');
@@ -121,7 +108,6 @@ class PWANotifications {
         try {
             const registration = await navigator.serviceWorker.ready;
             
-            // Envoyer un message pour activer les rappels
             registration.active.postMessage({
                 type: 'TOGGLE_REMINDERS',
                 enabled: this.notificationsEnabled
@@ -226,7 +212,6 @@ class PWANotifications {
     }
 
     showMessage(type, text) {
-        // Créer un élément de message temporaire
         const message = document.createElement('div');
         message.className = `pwa-message pwa-message-${type}`;
         message.innerHTML = `
@@ -236,7 +221,6 @@ class PWANotifications {
             </div>
         `;
         
-        // Style du message
         message.style.cssText = `
             position: fixed;
             top: 20px;
@@ -268,15 +252,12 @@ class PWANotifications {
             margin: 0;
         `;
         
-        // Ajouter au body
         document.body.appendChild(message);
         
-        // Fermer au clic sur le bouton
         message.querySelector('.pwa-message-close').addEventListener('click', () => {
             message.remove();
         });
         
-        // Fermer automatiquement après 5 secondes
         setTimeout(() => {
             if (message.parentNode) {
                 message.remove();
@@ -345,14 +326,10 @@ class PWANotifications {
     }
 }
 
-// Fonction pour ajouter les contrôles de notification dans l'interface
 function addNotificationControls() {
-    // Vérifier si nous sommes sur une page employé
     if (!window.location.pathname.includes('/employee/')) return;
     
-    // Attendre que le DOM soit chargé
     setTimeout(() => {
-        // Chercher un endroit où ajouter les contrôles
         const sidebar = document.querySelector('.employee-nav') || 
                        document.querySelector('.nav-content') ||
                        document.querySelector('.header-right');
@@ -379,14 +356,12 @@ function addNotificationControls() {
             
             sidebar.appendChild(controls);
             
-            // Ajouter les écouteurs d'événements
             document.getElementById('test-notification-btn').addEventListener('click', () => {
                 if (window.pwaNotifications) {
                     window.pwaNotifications.testNotification();
                 }
             });
             
-            // Mettre à jour l'indicateur
             updateNotificationIndicator();
         }
     }, 1000);
@@ -408,31 +383,24 @@ function updateNotificationIndicator() {
     }
 }
 
-// Initialisation globale
 document.addEventListener('DOMContentLoaded', () => {
-    // Créer l'instance globale
     window.pwaNotifications = new PWANotifications();
     
-    // Ajouter les contrôles d'interface
     addNotificationControls();
     
-    // Ajouter un écouteur pour les messages du Service Worker
     if ('serviceWorker' in navigator) {
         navigator.serviceWorker.addEventListener('message', event => {
             console.log('[Page] Message du Service Worker:', event.data);
             
-            // Traiter les messages si nécessaire
             if (event.data && event.data.type === 'NAVIGATE_TO_POINTAGE') {
                 window.location.href = 'https://ziris.global-logistique.com/employee/pointage.php';
             }
         });
     }
     
-    // Mettre à jour l'indicateur périodiquement
     setInterval(updateNotificationIndicator, 5000);
 });
 
-// Style CSS pour les messages
 const style = document.createElement('style');
 style.textContent = `
     @keyframes slideIn {

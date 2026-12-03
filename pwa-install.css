@@ -12,7 +12,6 @@
     --pwa-transition: all 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94);
 }
 
-/* Bannière principale flottante */
 .pwa-install-banner {
     position: fixed;
     bottom: 30px;
@@ -52,7 +51,6 @@
     position: relative;
 }
 
-/* En-tête de la bannière */
 .pwa-banner-header {
     display: flex;
     align-items: flex-start;
@@ -94,7 +92,6 @@
     opacity: 0.8;
 }
 
-/* Actions de la bannière */
 .pwa-banner-actions {
     display: flex;
     gap: 12px;
@@ -145,7 +142,6 @@
     transform: translateY(-1px);
 }
 
-/* Message de succès */
 .pwa-success-message {
     position: fixed;
     top: 30px;
@@ -171,7 +167,6 @@
     font-size: 18px;
 }
 
-/* Modal d'installation manuelle */
 .pwa-install-modal {
     position: fixed;
     top: 0;
@@ -295,7 +290,6 @@
     box-shadow: 0 12px 35px rgba(67, 97, 238, 0.4);
 }
 
-/* Animations */
 @keyframes slideInRight {
     from {
         transform: translateX(100%);
@@ -327,7 +321,6 @@
     }
 }
 
-/* Responsive Design */
 @media (max-width: 768px) {
     .pwa-install-banner {
         bottom: 20px;
@@ -403,7 +396,6 @@
     }
 }
 
-/* Support pour le mode sombre */
 @media (prefers-color-scheme: dark) {
     .pwa-install-banner {
         background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);

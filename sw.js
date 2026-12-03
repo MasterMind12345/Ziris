@@ -1,4 +1,3 @@
-// sw.js - Version corrigée avec notifications de rappel
 const CACHE_NAME = 'ziris-v2.0.0';
 const urlsToCache = [
   'https://ziris.global-logistique.com/',
@@ -28,7 +27,6 @@ const RAPPELS = [
 let notificationsEnvoyees = {};
 let intervalCheck;
 
-// Installation du Service Worker
 self.addEventListener('install', function(event) {
   console.log('[Service Worker] Installation - Version:', CACHE_NAME);
   
@@ -47,13 +45,11 @@ self.addEventListener('install', function(event) {
   );
 });
 
-// Activation du Service Worker
 self.addEventListener('activate', function(event) {
   console.log('[Service Worker] Activation');
   
   event.waitUntil(
     Promise.all([
-      // Nettoyer les anciens caches
       caches.keys().then(function(cacheNames) {
         return Promise.all(
           cacheNames.map(function(cacheName) {
@@ -64,7 +60,6 @@ self.addEventListener('activate', function(event) {
           })
         );
       }),
-      // Prendre le contrôle immédiatement
       self.clients.claim()
     ]).then(function() {
       console.log('[Service Worker] Activation terminée');
@@ -73,7 +68,6 @@ self.addEventListener('activate', function(event) {
   );
 });
 
-// Initialisation des rappels
 function initialiserRappels() {
   console.log('[Service Worker] Initialisation des rappels de pointage');
   
@@ -82,21 +76,17 @@ function initialiserRappels() {
     notificationsEnvoyees = { [aujourdhui]: {} };
   }
   
-  // Arrêter l'intervalle précédent s'il existe
   if (intervalCheck) {
     clearInterval(intervalCheck);
   }
   
-  // Vérifier toutes les minutes
   intervalCheck = setInterval(() => {
     verifierRappels();
   }, 60000);
   
-  // Vérifier immédiatement
   verifierRappels();
 }
 
-// Vérification des rappels
 function verifierRappels() {
   const maintenant = new Date();
   const heureActuelle = maintenant.getHours().toString().padStart(2, '0') + ':' + 
@@ -117,7 +107,7 @@ function verifierRappels() {
         body: rappel.message,
         icon: 'https://ziris.global-logistique.com/icons/icon-192x192.png',
         badge: 'https://ziris.global-logistique.com/icons/icon-72x72.png',
-        tag: rappel.heure, // Pour éviter les doublons
+        tag: rappel.heure,
         renotify: false,
         vibrate: [200, 100, 200],
         requireInteraction: true,
@@ -152,7 +142,6 @@ function verifierRappels() {
   });
 }
 
-// Nettoyage des anciennes notifications
 function nettoyerAnciennesNotifications() {
   const aujourdhui = new Date();
   const troisJours = 3 * 24 * 60 * 60 * 1000;
@@ -165,7 +154,6 @@ function nettoyerAnciennesNotifications() {
   });
 }
 
-// Gestion des clics sur les notifications
 self.addEventListener('notificationclick', function(event) {
   console.log('[Service Worker] Notification cliquée:', event.notification.tag);
   event.notification.close();
@@ -178,7 +166,6 @@ self.addEventListener('notificationclick', function(event) {
         type: 'window',
         includeUncontrolled: true
       }).then(function(windowClients) {
-        // Chercher une fenêtre ouverte sur l'application
         for (let client of windowClients) {
           if (client.url.includes('ziris.global-logistique.com') && 'focus' in client) {
             return client.focus().then(() => {
@@ -189,45 +176,37 @@ self.addEventListener('notificationclick', function(event) {
             });
           }
         }
-        // Ouvrir une nouvelle fenêtre
         return clients.openWindow(urlToOpen);
       })
     );
   } else if (event.action === 'ignorer') {
     console.log('[Service Worker] Notification ignorée');
   } else {
-    // Clic sur le corps de la notification
     event.waitUntil(
       clients.openWindow(urlToOpen)
     );
   }
 });
 
-// Gestion de la fermeture des notifications
 self.addEventListener('notificationclose', function(event) {
   console.log('[Service Worker] Notification fermée:', event.notification.tag);
 });
 
-// Gestion des requêtes réseau (cache) - CORRIGÉ
 self.addEventListener('fetch', function(event) {
-  // Ignorer les requêtes non-GET et certaines extensions
   if (event.request.method !== 'GET') {
     return;
   }
   
-  // 🔥 CORRECTION CRITIQUE : Jamais mettre en cache la page de pointage
   if (event.request.url.includes('/employee/pointage.php')) {
     console.log('[Service Worker] 🔥 Bypass cache pour pointage.php - Toujours réseau');
     event.respondWith(fetch(event.request));
     return;
   }
   
-  // Pour les requêtes API, toujours aller au réseau
   if (event.request.url.includes('/api/') || event.request.url.includes('?ajax=')) {
     return;
   }
   
-  // Pour les autres pages dynamiques, éviter le cache si elles contiennent des paramètres
   if (event.request.url.includes('?') || event.request.url.includes('success=') || event.request.url.includes('t=')) {
     console.log('[Service Worker] URL avec paramètres - réseau uniquement');
     event.respondWith(fetch(event.request));
@@ -237,17 +216,14 @@ self.addEventListener('fetch', function(event) {
   event.respondWith(
     caches.match(event.request)
       .then(function(response) {
-        // Retourner depuis le cache si disponible
         if (response) {
           console.log('[Service Worker] ✅ Servi depuis le cache:', event.request.url);
           return response;
         }
         
-        // Sinon aller au réseau
         console.log('[Service Worker] 📡 Aller au réseau pour:', event.request.url);
         return fetch(event.request)
           .then(function(networkResponse) {
-            // Mettre en cache si réussite (sauf pour pointage.php qui est déjà exclue)
             if (networkResponse && networkResponse.status === 200) {
               const responseToCache = networkResponse.clone();
               caches.open(CACHE_NAME)
@@ -261,7 +237,6 @@ self.addEventListener('fetch', function(event) {
           .catch(function(error) {
             console.log('[Service Worker] Hors ligne, retour page offline:', error);
             
-            // Pour les pages HTML, retourner une page offline
             if (event.request.headers.get('accept')?.includes('text/html')) {
               return new Response(
                 `
@@ -329,14 +304,12 @@ self.addEventListener('fetch', function(event) {
               );
             }
             
-            // Pour les autres types de ressources, laisser échouer
             throw error;
           });
       })
   );
 });
 
-// Gestion des messages depuis la page web
 self.addEventListener('message', function(event) {
   console.log('[Service Worker] Message reçu:', event.data);
   
@@ -377,7 +350,6 @@ self.addEventListener('message', function(event) {
     });
   }
   
-  // 🔥 NOUVEAU : Effacer le cache pour une page spécifique
   if (event.data && event.data.type === 'CLEAR_CACHE') {
     console.log('[Service Worker] Nettoyage cache pour:', event.data.url);
     
@@ -398,11 +370,9 @@ self.addEventListener('message', function(event) {
     );
   }
   
-  // 🔥 NOUVEAU : Mettre à jour le cache après un pointage
   if (event.data && event.data.type === 'UPDATE_AFTER_POINTAGE') {
     console.log('[Service Worker] Mise à jour après pointage');
     
-    // Effacer toutes les versions mises en cache de pointage.php
     event.waitUntil(
       caches.open(CACHE_NAME).then(cache => {
         return cache.keys().then(requests => {
@@ -420,12 +390,10 @@ self.addEventListener('message', function(event) {
   }
 });
 
-// Gestion des erreurs
 self.addEventListener('error', function(event) {
   console.error('[Service Worker] Erreur:', event.error);
 });
 
-// Synchronisation en arrière-plan (si supporté)
 self.addEventListener('sync', function(event) {
   console.log('[Service Worker] Synchronisation:', event.tag);
 });
