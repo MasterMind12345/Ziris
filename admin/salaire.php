@@ -1292,7 +1292,7 @@ try {
                         <input type="number" id="salaire_brut_mensuel" name="salaire_brut_mensuel" 
                                class="form-control" required min="0" step="any"
                                placeholder="Ex: 500000"
-                               value="<?php echo $_POST['salaire_brut_mensuel'] ?? ''; ?>">
+                               value="<?php echo htmlspecialchars($_POST['salaire_brut_mensuel'] ?? ''); ?>">
                         <small style="color: var(--text-secondary); font-size: 12px; margin-top: 4px; display: block;">
                             Salaire brut mensuel pour ce poste
                         </small>
@@ -1303,7 +1303,7 @@ try {
                         <input type="number" id="jours_travail_mois" name="jours_travail_mois" 
                                class="form-control" required min="1" max="31" step="any"
                                placeholder="Ex: 22"
-                               value="<?php echo $_POST['jours_travail_mois'] ?? '22'; ?>">
+                               value="<?php echo htmlspecialchars($_POST['jours_travail_mois'] ?? '22'); ?>">
                         <small style="color: var(--text-secondary); font-size: 12px; margin-top: 4px; display: block;">
                             Nombre de jours travaillés par mois (généralement 22)
                         </small>
@@ -1314,7 +1314,7 @@ try {
                         <input type="number" id="heures_travail_jour" name="heures_travail_jour" 
                                class="form-control" required min="1" max="24" step="0.5"
                                placeholder="Ex: 8"
-                               value="<?php echo $_POST['heures_travail_jour'] ?? '8.0'; ?>">
+                               value="<?php echo htmlspecialchars($_POST['heures_travail_jour'] ?? '8.0'); ?>">
                         <small style="color: var(--text-secondary); font-size: 12px; margin-top: 4px; display: block;">
                             Nombre d'heures travaillées par jour (ex: 8.0)
                         </small>
