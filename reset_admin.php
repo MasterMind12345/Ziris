@@ -1,5 +1,8 @@
 <?php
-session_start();
+if (PHP_SAPI !== 'cli') {
+    http_response_code(404);
+    exit;
+}
 
 try {
     $pdo = new PDO("mysql:host=localhost;dbname=systeme_presence", 'root', '');
