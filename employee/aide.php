@@ -9,27 +9,22 @@ if (!isset($_SESSION['user_id']) || $_SESSION['is_admin']) {
 
 $user_id = $_SESSION['user_id'];
 
-// Récupérer les préférences utilisateur (comme dans dashboard.php)
 try {
     $stmt = $pdo->prepare("SELECT * FROM user_preferences WHERE user_id = ?");
     $stmt->execute([$user_id]);
     $preferences = $stmt->fetch();
     
     if (!$preferences) {
-        // Créer des préférences par défaut
         $stmt = $pdo->prepare("INSERT INTO user_preferences (user_id, theme, font_size, notifications, accessibility_mode) VALUES (?, 'light', 'medium', 1, 0)");
         $stmt->execute([$user_id]);
-        // Re-récupérer les préférences après insertion
         $stmt = $pdo->prepare("SELECT * FROM user_preferences WHERE user_id = ?");
         $stmt->execute([$user_id]);
         $preferences = $stmt->fetch();
     }
 } catch(PDOException $e) {
-    // Si la table n'existe pas, utiliser des valeurs par défaut
     $preferences = ['theme' => 'light', 'font_size' => 'medium', 'notifications' => 1, 'accessibility_mode' => 0];
 }
 
-// Déterminer le thème actuel pour l'affichage
 $currentTheme = $preferences['theme'] ?? 'light';
 
 try {
@@ -48,7 +43,6 @@ try {
     <title>Aide - Ziris</title>
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
 
-    <!-- PWA Meta Tags -->
     <meta name="theme-color" content="#4361ee"/>
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -64,7 +58,6 @@ try {
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
 </head>
 <body>
-    <!-- Header -->
     <header class="employee-header">
         <div class="header-content">
             <div class="header-left">
@@ -96,7 +89,6 @@ try {
         </div>
     </header>
 
-    <!-- Navigation -->
     <nav class="employee-nav">
         <div class="nav-content">
             <a href="dashboard.php" class="nav-item">
@@ -129,7 +121,6 @@ try {
         </div>
 
         <div class="help-content">
-            <!-- Section Comment ça marche -->
             <div class="help-section">
                 <h2><i class="fas fa-play-circle"></i> Comment ça marche ?</h2>
                 <div class="steps-grid">
@@ -164,7 +155,6 @@ try {
                 </div>
             </div>
 
-            <!-- Section Géolocalisation -->
             <div class="help-section">
                 <h2><i class="fas fa-map-marker-alt"></i> Système de Géolocalisation</h2>
                 <div class="info-grid">
@@ -195,7 +185,6 @@ try {
                 </div>
             </div>
 
-            <!-- Section FAQ -->
             <div class="help-section">
                 <h2><i class="fas fa-question-circle"></i> Questions Fréquentes</h2>
                 <div class="faq-list">
@@ -241,7 +230,6 @@ try {
                 </div>
             </div>
 
-            <!-- Section Contact -->
             <div class="help-section">
                 <h2><i class="fas fa-headset"></i> Support Technique</h2>
                 <div class="contact-card">
@@ -274,7 +262,6 @@ try {
     </main>
 
     <style>
-        /* Variables CSS pour les thèmes */
         :root {
             --primary: #4361ee;
             --primary-dark: #3a56d4;
@@ -289,7 +276,6 @@ try {
             --shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
             --transition: all 0.3s ease;
             
-            /* Variables pour le thème clair */
             --bg-primary: #ffffff;
             --bg-secondary: #f8f9fa;
             --bg-card: #ffffff;
@@ -298,7 +284,6 @@ try {
             --border-color: #e9ecef;
         }
 
-        /* Thème sombre */
         [data-theme="dark"] {
             --bg-primary: #121212;
             --bg-secondary: #1e1e1e;
@@ -323,7 +308,6 @@ try {
             line-height: 1.6;
         }
 
-        /* Header */
         .employee-header {
             background: var(--bg-card);
             box-shadow: var(--shadow);
@@ -547,7 +531,6 @@ try {
             line-height: 1.5;
         }
 
-        /* Info Grid */
         .info-grid {
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
@@ -615,7 +598,6 @@ try {
             line-height: 1.4;
         }
 
-        /* Warning Card */
         .warning-card {
             display: flex;
             align-items: flex-start;
@@ -652,7 +634,6 @@ try {
             line-height: 1.5;
         }
 
-        /* FAQ Section */
         .faq-list {
             display: flex;
             flex-direction: column;
@@ -734,7 +715,6 @@ try {
             transform: rotate(180deg);
         }
 
-        /* Contact Section */
         .contact-card {
             background: linear-gradient(135deg, #4361ee, #7209b7);
             color: white;
@@ -808,7 +788,6 @@ try {
             font-weight: 600;
         }
 
-        /* Animations */
         .fade-in {
             animation: fadeIn 0.6s ease;
         }
@@ -840,7 +819,6 @@ try {
             }
         }
 
-        /* Responsive */
         @media (max-width: 768px) {
             .header-content {
                 padding: 15px 20px;

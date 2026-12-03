@@ -10,7 +10,6 @@ if (!isset($_SESSION['user_id']) || $_SESSION['is_admin']) {
 
 $user_id = $_SESSION['user_id'];
 
-// Récupérer les préférences utilisateur
 try {
     $stmt = $pdo->prepare("SELECT * FROM user_preferences WHERE user_id = ?");
     $stmt->execute([$user_id]);
@@ -29,7 +28,6 @@ try {
 
 $currentTheme = $preferences['theme'] ?? 'light';
 
-// Récupérer les informations utilisateur
 try {
     $stmt = $pdo->prepare("SELECT u.*, p.nom as poste_nom FROM users u LEFT JOIN postes p ON u.poste_id = p.id WHERE u.id = ?");
     $stmt->execute([$user_id]);
@@ -38,7 +36,6 @@ try {
     die("Erreur de base de données.");
 }
 
-// Vérifier le pointage du jour
 try {
     $stmt = $pdo->prepare("SELECT * FROM presences WHERE user_id = ? AND date_presence = CURDATE()");
     $stmt->execute([$user_id]);
@@ -47,7 +44,6 @@ try {
     $presence_aujourdhui = null;
 }
 
-// Récupérer les paramètres système
 try {
     $stmt = $pdo->query("SELECT * FROM parametres_systeme WHERE id = 1");
     $parametres = $stmt->fetch();
@@ -63,7 +59,6 @@ try {
 $message = '';
 $message_type = '';
 
-// Traitement du pointage avec géolocalisation avancée
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $action = $_POST['action'] ?? '';
     $latitude = $_POST['latitude'] ?? '';
@@ -71,17 +66,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $adresse_details = $_POST['adresse_details'] ?? '';
     $quartier = $_POST['quartier'] ?? '';
     $ville = $_POST['ville'] ?? '';
-    $heure_appareil = $_POST['heure_appareil'] ?? ''; // Heure locale HH:MM:SS
-    $date_appareil = $_POST['date_appareil'] ?? '';   // Date locale YYYY-MM-DD
+    $heure_appareil = $_POST['heure_appareil'] ?? '';
+    $date_appareil = $_POST['date_appareil'] ?? '';
     $pays = $_POST['pays'] ?? 'Cameroun';
     
     error_log("Pointage attempt - Action: $action, User: $user_id, Heure Appareil: $heure_appareil, Date Appareil: $date_appareil");
     
     try {
         if ($action === 'debut' && !$presence_aujourdhui) {
-            // Pointage de début - UTILISER L'HEURE LOCALE
             if (!empty($heure_appareil) && !empty($date_appareil)) {
-                // Combiner date et heure locales
                 $date_heure_complete = $date_appareil . ' ' . $heure_appareil;
                 $heure_debut = date('H:i:s', strtotime($date_heure_complete));
                 $date_presence = date('Y-m-d', strtotime($date_heure_complete));
@@ -92,14 +85,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 error_log("⚠️ Heure appareil manquante, utilisation heure serveur local");
             }
             
-            // Calcul du retard
             $retard_minutes = 0;
             if ($heure_debut > $parametres['heure_debut_normal']) {
                 $diff = strtotime($heure_debut) - strtotime($parametres['heure_debut_normal']);
                 $retard_minutes = floor($diff / 60);
             }
             
-            // Construction de l'adresse
             $adresse_complete = $adresse_details;
             if ($quartier) $adresse_complete .= " | Quartier: " . $quartier;
             if ($ville) $adresse_complete .= " | Ville: " . $ville;
@@ -113,9 +104,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $message_type = 'success';
             
         } elseif ($action === 'pause_debut' && $presence_aujourdhui && !$presence_aujourdhui['heure_pause_debut']) {
-            // Début de pause - UTILISER L'HEURE LOCALE
             if (!empty($heure_appareil)) {
-                $heure_pause_debut = $heure_appareil; // Déjà au format HH:MM:SS
+                $heure_pause_debut = $heure_appareil;
                 error_log("✅ Début pause - Heure locale: $heure_pause_debut");
             } else {
                 $heure_pause_debut = date('H:i:s');
@@ -134,9 +124,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $message_type = 'success';
             
         } elseif ($action === 'pause_fin' && $presence_aujourdhui && $presence_aujourdhui['heure_pause_debut'] && !$presence_aujourdhui['heure_pause_fin']) {
-            // Fin de pause - UTILISER L'HEURE LOCALE
             if (!empty($heure_appareil)) {
-                $heure_pause_fin = $heure_appareil; // Déjà au format HH:MM:SS
+                $heure_pause_fin = $heure_appareil;
                 error_log("✅ Fin pause - Heure locale: $heure_pause_fin");
             } else {
                 $heure_pause_fin = date('H:i:s');
@@ -155,9 +144,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $message_type = 'success';
             
         } elseif ($action === 'fin' && $presence_aujourdhui && !$presence_aujourdhui['heure_fin_reel']) {
-            // Pointage de fin - UTILISER L'HEURE LOCALE
             if (!empty($heure_appareil)) {
-                $heure_fin = $heure_appareil; // Déjà au format HH:MM:SS
+                $heure_fin = $heure_appareil;
                 error_log("✅ Pointage fin - Heure locale: $heure_fin");
             } else {
                 $heure_fin = date('H:i:s');
@@ -180,7 +168,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $message_type = 'error';
         }
         
-        // Recharger les données
         $stmt = $pdo->prepare("SELECT * FROM presences WHERE user_id = ? AND date_presence = CURDATE()");
         $stmt->execute([$user_id]);
         $presence_aujourdhui = $stmt->fetch();
@@ -200,7 +187,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Pointage GPS Ultra-Précis - Ziris</title>
     
-    <!-- PWA Meta Tags -->
     <meta name="theme-color" content="#4361ee"/>
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -211,10 +197,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     
-    <!-- Font Awesome -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     
-    <!-- Leaflet CSS -->
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
           integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
           crossorigin=""/>
@@ -262,7 +246,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             line-height: 1.6;
         }
 
-        /* Header */
         .employee-header {
             background: var(--bg-card);
             box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
@@ -348,7 +331,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             color: var(--danger);
         }
 
-        /* Navigation */
         .employee-nav {
             background: var(--bg-card);
             border-bottom: 1px solid var(--border-color);
@@ -382,7 +364,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             border-bottom-color: var(--primary);
         }
 
-        /* Main Content */
         .employee-main {
             max-width: 1400px;
             margin: 0 auto;
@@ -409,7 +390,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             font-size: 16px;
         }
 
-        /* Alert Messages */
         .alert {
             padding: 15px 20px;
             border-radius: 12px;
@@ -434,7 +414,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             border-color: #fca5a5;
         }
 
-        /* Pointage Interface */
         .pointage-interface {
             display: grid;
             grid-template-columns: 1fr 1fr;
@@ -448,7 +427,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
         }
 
-        /* Status Card */
         .status-card {
             background: var(--bg-card);
             border-radius: 20px;
@@ -1303,12 +1281,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 </div>
             </div>
 
-            <!-- Actions de pointage -->
             <div class="actions-card">
                 <h2><i class="fas fa-rocket"></i> Actions de Pointage</h2>
                 <div class="actions-content">
                     
-                    <!-- Affichage de l'heure LOCALE de l'appareil -->
                     <div class="time-info">
                         <div class="time-display">
                             <span class="time-label"><i class="fas fa-clock"></i> Heure Locale:</span>
@@ -1331,7 +1307,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         </div>
                     </div>
 
-                    <!-- Géolocalisation et Carte -->
                     <div class="geolocation-section">
                         <div class="geolocation-header">
                             <i class="fas fa-map-marker-alt"></i>
@@ -1503,7 +1478,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             </div>
         </div>
 
-        <!-- Informations importantes -->
         <div class="info-card">
             <h3><i class="fas fa-info-circle"></i> Système de Pointage Intelligent</h3>
             <div class="info-content">
@@ -1539,7 +1513,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         </div>
     </main>
 
-    <!-- Leaflet JS -->
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
             integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
             crossorigin=""></script>
@@ -1555,19 +1528,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         let currentAccuracy = null;
         let isHighAccuracy = false;
         let lastAddressFetch = 0;
-        const ADDRESS_CACHE_TIME = 8000; // 8 secondes entre chaque requête
+        const ADDRESS_CACHE_TIME = 8000;
         let isFullscreen = false;
-        let geocodingCache = new Map(); // Cache local pour éviter les requêtes répétitives
+        let geocodingCache = new Map();
         let currentGeocodingSource = null;
         let quartierConfidence = 0;
 
-        // Configuration des sources de géocodage
         const GEOCODING_SOURCES = [
             {
                 name: 'Overpass API',
                 url: (lat, lng) => `https://overpass-api.de/api/interpreter?data=[out:json];is_in(${lat},${lng});out;`,
                 parser: parseOverpassData,
-                priority: 1 // Haute priorité
+                priority: 1
             },
             {
                 name: 'Nominatim OSM',
@@ -1583,25 +1555,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
         ];
 
-        // Fonction pour capturer l'heure LOCALE exacte
         function captureLocalTime() {
             const now = new Date();
             
-            // Format HH:MM:SS (24h)
             const heure = now.getHours().toString().padStart(2, '0') + ':' + 
                          now.getMinutes().toString().padStart(2, '0') + ':' + 
                          now.getSeconds().toString().padStart(2, '0');
             
-            // Format YYYY-MM-DD
             const date = now.getFullYear() + '-' + 
                         (now.getMonth() + 1).toString().padStart(2, '0') + '-' + 
                         now.getDate().toString().padStart(2, '0');
             
-            // Heure d'affichage locale
             const heureAffichage = now.toLocaleTimeString('fr-FR', {hour12: false});
             const dateAffichage = now.toLocaleDateString('fr-FR');
             
-            // Fuseau horaire
             const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
             const timezoneOffset = -now.getTimezoneOffset() / 60;
             
@@ -1615,7 +1582,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             };
         }
 
-        // Fonction pour mettre à jour l'heure LOCALE de l'appareil en temps réel
         function updateDeviceTime() {
             const localTime = captureLocalTime();
             
@@ -1623,7 +1589,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             document.getElementById('deviceDate').textContent = localTime.dateAffichage;
             document.getElementById('deviceTimezone').textContent = localTime.timezone;
             
-            // Afficher le décalage horaire
             let offsetText = "UTC";
             if (localTime.timezoneOffset > 0) {
                 offsetText = `UTC+${localTime.timezoneOffset}`;
@@ -1634,11 +1599,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 `${localTime.timezone} (${offsetText}) - Heure Locale Réelle`;
         }
 
-        // Mettre à jour l'heure toutes les secondes
         setInterval(updateDeviceTime, 1000);
         updateDeviceTime();
 
-        // Calcul de la durée de travail
         function updateWorkingTime() {
             <?php if ($presence_aujourdhui && !$presence_aujourdhui['heure_fin_reel']): ?>
                 const startTime = new Date('<?php echo date('Y-m-d'); ?>T<?php echo $presence_aujourdhui['heure_debut_reel']; ?>');
@@ -1665,26 +1628,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         setInterval(updateWorkingTime, 60000);
         updateWorkingTime();
 
-        // Initialisation de la carte OpenStreetMap
         function initMap() {
             console.log("🚀 Initialisation OpenStreetMap avec Leaflet - Mode GPS Ultra-Précis");
             
-            // Coordonnées par défaut (Douala, Cameroun)
             const defaultPosition = [4.0511, 9.7679];
             
             map = L.map('map').setView(defaultPosition, 16);
             
-            // Ajouter les tuiles OpenStreetMap
             L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
                 attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributeurs',
                 maxZoom: 19,
             }).addTo(map);
             
-            // Démarrer la surveillance GPS immédiatement avec stratégie intelligente
             startIntelligentGPS();
         }
 
-        // Démarrer la surveillance GPS avec stratégie intelligente
         function startIntelligentGPS() {
             if (!navigator.geolocation) {
                 showError("❌ Géolocalisation non supportée par cet appareil");
@@ -1694,31 +1652,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             console.log("📱 Démarrage surveillance GPS intelligente...");
             document.getElementById('locationStatus').textContent = "Optimisation du signal GPS...";
             
-            // Stratégie 1: Essayer d'abord en haute précision
             const highAccuracyOptions = {
                 enableHighAccuracy: true,
                 maximumAge: 0,
-                timeout: 15000 // 15 secondes max pour haute précision
+                timeout: 15000
             };
 
-            // Stratégie 2: Fallback en précision normale
             const normalAccuracyOptions = {
                 enableHighAccuracy: false,
-                maximumAge: 30000, // 30 secondes max d'âge
-                timeout: 20000 // 20 secondes max
+                maximumAge: 30000,
+                timeout: 20000
             };
 
-            // Essayer d'abord la haute précision
             navigator.geolocation.getCurrentPosition(
                 function(position) {
                     console.log("🎯 GPS Haute précision réussie!");
                     handleGPSPosition(position);
-                    // Maintenir la surveillance en haute précision
                     startContinuousGPS(true);
                 },
                 function(error) {
                     console.log("⚠️ Haute précision échouée, tentative normale...");
-                    // Fallback à la précision normale
                     navigator.geolocation.getCurrentPosition(
                         function(position) {
                             console.log("📡 GPS Normal réussi");
@@ -1735,7 +1688,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             );
         }
 
-        // Démarrer la surveillance GPS continue
         function startContinuousGPS(highAccuracy = true) {
             if (watchId) {
                 navigator.geolocation.clearWatch(watchId);
@@ -1752,7 +1704,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     handleGPSPosition(position);
                 },
                 function(error) {
-                    // En cas d'erreur, on downgrade la précision
                     if (highAccuracy) {
                         console.log("⚠️ Downgrade vers précision normale");
                         startContinuousGPS(false);
@@ -1764,7 +1715,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             );
         }
 
-        // Forcer le mode haute précision
         function forceHighAccuracy() {
             console.log("🔍 Activation mode haute précision forcé");
             document.getElementById('locationStatus').textContent = "Forçage haute précision GPS...";
@@ -1790,7 +1740,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             );
         }
 
-        // Traiter la position GPS
         function handleGPSPosition(position) {
             const lat = position.coords.latitude;
             const lng = position.coords.longitude;
@@ -1799,7 +1748,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             const altitudeAccuracy = position.coords.altitudeAccuracy;
             const heading = position.coords.heading;
             const speed = position.coords.speed;
-            const isHighAcc = accuracy < 10; // Seuil à 10m pour haute précision
+            const isHighAcc = accuracy < 10;
 
             console.log("📍 POSITION GPS DÉTAILLÉE:", {
                 latitude: lat,
@@ -1821,11 +1770,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             updateGPSStatus(isHighAcc, accuracy);
             updateMapPosition(lat, lng, accuracy);
             
-            // Récupérer l'adresse avec géocodage intelligent
             getIntelligentAddress(lat, lng, accuracy);
         }
 
-        // Mettre à jour le statut GPS
         function updateGPSStatus(highAccuracy, accuracy) {
             const gpsStatus = document.getElementById('gpsStatus');
             if (highAccuracy && accuracy < 5) {
@@ -1853,18 +1800,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
         }
 
-        // Mettre à jour la position sur la carte
         function updateMapPosition(lat, lng, accuracy) {
             const newPosition = [lat, lng];
 
-            // Centrer la carte avec animation
             map.setView(newPosition, accuracy < 20 ? 18 : 17, {animate: true});
 
-            // Supprimer les marqueurs existants
             if (marker) map.removeLayer(marker);
             if (circle) map.removeLayer(circle);
 
-            // Créer un marqueur personnalisé avec précision
             const markerIcon = L.divIcon({
                 html: `<div style="background: ${accuracy < 10 ? '#10b981' : accuracy < 20 ? '#3b82f6' : '#f59e0b'}; 
                               width: 20px; 
@@ -1890,7 +1833,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 zIndexOffset: 1000
             }).addTo(map);
 
-            // Ajouter une popup au marqueur avec plus d'informations
             marker.bindPopup(`
                 <div style="font-family: Arial, sans-serif; font-size: 12px; min-width: 200px;">
                     <b>📍 Position GPS Actuelle</b><br>
@@ -1907,7 +1849,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 </div>
             `);
 
-            // Ajouter un cercle de précision avec gradient
             if (accuracy) {
                 circle = L.circle(newPosition, {
                     color: accuracy < 10 ? '#10b981' : accuracy < 20 ? '#3b82f6' : '#f59e0b',
@@ -1919,25 +1860,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 }).addTo(map);
             }
 
-            // Mettre à jour tous les formulaires avec la position actuelle
             updateAllFormsWithLocation(lat, lng);
             
-            // Afficher les coordonnées
             document.getElementById('coordinates').textContent = 
                 `Lat: ${lat.toFixed(8)}° | Lon: ${lng.toFixed(8)}°`;
             
-            // Mettre à jour l'affichage de la précision
             updateAccuracyDisplay(accuracy);
             
-            // Afficher les détails d'adresse
             document.getElementById('addressDetails').style.display = 'block';
         }
 
-        // Géocodage intelligent avec multi-sources
         async function getIntelligentAddress(lat, lng, accuracy) {
             const cacheKey = `${lat.toFixed(6)},${lng.toFixed(6)}`;
             
-            // Vérifier le cache d'abord
             if (geocodingCache.has(cacheKey)) {
                 const cached = geocodingCache.get(cacheKey);
                 console.log("📦 Utilisation du cache de géocodage");
@@ -1947,13 +1882,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             
             const now = Date.now();
             if (now - lastAddressFetch < ADDRESS_CACHE_TIME) {
-                return; // Attendre avant la prochaine requête
+                return;
             }
             
             lastAddressFetch = now;
             document.getElementById('locationStatus').textContent = '🔍 Recherche intelligente de l\'adresse...';
             
-            // Trier les sources par priorité
             const sortedSources = [...GEOCODING_SOURCES].sort((a, b) => a.priority - b.priority);
             
             for (const source of sortedSources) {
@@ -1965,7 +1899,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         headers: {
                             'User-Agent': 'ZirisPointageSystem/2.0 (contact@ziris.com)'
                         }
-                    }, 8000); // Timeout de 8 secondes
+                    }, 8000);
                     
                     if (!response.ok) {
                         throw new Error(`HTTP ${response.status}`);
@@ -1974,41 +1908,35 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     const data = await response.json();
                     console.log(`✅ ${source.name} a répondu:`, data);
                     
-                    // Parser les données selon la source
                     const addressData = source.parser(data, lat, lng);
                     
                     if (addressData && (addressData.quartier || addressData.rue)) {
                         console.log(`🎯 ${source.name} a trouvé des informations valides`);
                         
-                        // Calculer la confiance basée sur la précision GPS et la qualité des données
                         quartierConfidence = calculateConfidence(accuracy, addressData);
                         
-                        // Mettre en cache pour 5 minutes
                         addressData.timestamp = now;
                         addressData.source = source.name;
                         addressData.confidence = quartierConfidence;
                         geocodingCache.set(cacheKey, addressData);
                         
-                        // Limiter la taille du cache
                         if (geocodingCache.size > 50) {
                             const oldestKey = Array.from(geocodingCache.keys())[0];
                             geocodingCache.delete(oldestKey);
                         }
                         
                         updateAddressDisplay(addressData);
-                        return; // Sortir dès qu'une source a réussi
+                        return;
                     }
                 } catch (error) {
                     console.warn(`⚠️ ${source.name} a échoué:`, error.message);
-                    continue; // Essayer la source suivante
+                    continue;
                 }
             }
             
-            // Si toutes les sources ont échoué
             handleAllGeocodingFailed(lat, lng);
         }
 
-        // Parser pour Overpass API
         function parseOverpassData(data, lat, lng) {
             if (!data || !data.elements || data.elements.length === 0) {
                 return null;
@@ -2019,10 +1947,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             let ville = '';
             let pays = 'Cameroun';
             
-            // Overpass fournit des relations administratives
             data.elements.forEach(element => {
                 if (element.tags) {
-                    // Chercher le quartier (neighbourhood, suburb, quarter)
                     if (element.tags.name && !quartier) {
                         if (element.tags.place === 'neighbourhood' || 
                             element.tags.place === 'suburb' || 
@@ -2031,7 +1957,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         }
                     }
                     
-                    // Chercher la ville
                     if (element.tags.name && !ville) {
                         if (element.tags.place === 'town' || 
                             element.tags.place === 'city' || 
@@ -2040,7 +1965,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         }
                     }
                     
-                    // Chercher le pays
                     if (element.tags.name && !pays) {
                         if (element.tags.boundary === 'administrative' && 
                             element.tags.admin_level === '2') {
@@ -2050,7 +1974,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 }
             });
             
-            // Si pas de quartier trouvé, essayer de déduire des rues proches
             if (!quartier && data.elements.some(e => e.type === 'way' && e.tags && e.tags.highway)) {
                 const streets = data.elements.filter(e => e.type === 'way' && e.tags && e.tags.name);
                 if (streets.length > 0) {
@@ -2067,7 +1990,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             };
         }
 
-        // Parser pour Nominatim
         function parseNominatimData(data, lat, lng) {
             if (!data || data.error) {
                 return null;
@@ -2076,46 +1998,37 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             const address = data.display_name || '';
             const details = data.address || {};
             
-            // Logique améliorée pour le Cameroun
             let quartier = '';
             let rue = '';
             let ville = '';
             let pays = details.country || 'Cameroun';
             
-            // Détection du quartier (priorité)
             if (details.quarter) quartier = details.quarter;
             else if (details.neighbourhood) quartier = details.neighbourhood;
             else if (details.suburb) quartier = details.suburb;
             else if (details.city_district) quartier = details.city_district;
             
-            // Détection de la rue
             if (details.road) rue = details.road;
             else if (details.street) rue = details.street;
             else if (details.pedestrian) rue = details.pedestrian;
             
-            // Détection de la ville
             if (details.city) ville = details.city;
             else if (details.town) ville = details.town;
             else if (details.municipality) ville = details.municipality;
             else if (details.county) ville = details.county;
             else if (details.state) ville = details.state;
             
-            // Amélioration pour Douala, Cameroun
             if (pays.toLowerCase().includes('cameroun') || pays.toLowerCase().includes('cameroon')) {
                 pays = 'Cameroun';
                 
-                // Si pas de ville mais région Douala
                 if (!ville && details.state && details.state.toLowerCase().includes('douala')) {
                     ville = 'Douala';
                 }
                 
-                // Extraction de quartier depuis l'adresse complète
                 if (!quartier && address) {
                     const parts = address.split(',');
                     if (parts.length >= 2) {
-                        // Prendre le premier élément avant la première virgule
                         const potentialQuartier = parts[0].trim();
-                        // Filtrer les numéros et types de voie
                         if (!potentialQuartier.match(/^\d+\s+/)) {
                             quartier = potentialQuartier;
                         }
@@ -2132,7 +2045,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             };
         }
 
-        // Parser pour Geoapify (fallback)
         function parseGeoapifyData(data, lat, lng) {
             if (!data || !data.results || data.results.length === 0) {
                 return null;
@@ -2146,7 +2058,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             let ville = '';
             let pays = result.country || 'Cameroun';
             
-            // Geoapify a une structure différente
             if (result.city) ville = result.city;
             else if (result.county) ville = result.county;
             
@@ -2163,27 +2074,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             };
         }
 
-        // Calculer la confiance de la localisation
         function calculateConfidence(accuracy, addressData) {
             let confidence = 100;
             
-            // Réduction basée sur la précision GPS
             if (accuracy > 50) confidence -= 40;
             else if (accuracy > 20) confidence -= 20;
             else if (accuracy > 10) confidence -= 10;
             else if (accuracy > 5) confidence -= 5;
             
-            // Bonus si on a trouvé le quartier
             if (addressData.quartier && addressData.quartier.trim()) {
                 confidence += 15;
             }
             
-            // Bonus si on a trouvé la rue
             if (addressData.rue && addressData.rue.trim()) {
                 confidence += 10;
             }
             
-            // Réduction si données incomplètes
             if (!addressData.ville || addressData.ville === 'Ville inconnue') {
                 confidence -= 20;
             }
@@ -2191,7 +2097,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             return Math.max(0, Math.min(100, Math.round(confidence)));
         }
 
-        // Mettre à jour l'affichage de l'adresse
         function updateAddressDisplay(addressData) {
             document.getElementById('fullAddress').textContent = addressData.address || 
                 `Position: ${userLatitude?.toFixed(6) || '?'}°, ${userLongitude?.toFixed(6) || '?'}°`;
@@ -2206,7 +2111,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 'Pays non spécifié';
             document.getElementById('sourceName').textContent = addressData.source || 'Inconnu';
             
-            // Afficher la confiance si > 0
             if (addressData.confidence > 0) {
                 const confidenceElement = document.getElementById('quartierConfidence');
                 confidenceElement.textContent = `(${addressData.confidence}% confiance)`;
@@ -2214,29 +2118,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                                                addressData.confidence > 40 ? '#f59e0b' : '#ef4444';
             }
             
-            // Mettre à jour tous les formulaires
             updateAllFormsWithAddress(addressData.address || '', 
                                      addressData.quartier || '', 
                                      addressData.ville || '', 
                                      addressData.pays || 'Cameroun');
             
-            // Activer les boutons
             enablePointageButtons();
             
-            // Mettre à jour le statut
             document.getElementById('locationStatus').textContent = 
                 addressData.confidence > 70 ? '✅ Localisation validée avec haute confiance' :
                 addressData.confidence > 40 ? '⚠️ Localisation avec confiance moyenne' :
                 '📡 Position GPS confirmée (adresse approximative)';
         }
 
-        // Toutes les sources de géocodage ont échoué
         function handleAllGeocodingFailed(lat, lng) {
             console.log("⚠️ Toutes les sources de géocodage ont échoué");
             
             const address = `Position GPS: ${lat?.toFixed(8) || '?'}°, ${lng?.toFixed(8) || '?'}°`;
             
-            // Essayer une dernière méthode: reverse geocoding simplifié
             const simplifiedAddress = {
                 address: address,
                 quartier: 'Position GPS exacte',
@@ -2251,7 +2150,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             currentGeocodingSource = 'GPS Direct (Fallback)';
         }
 
-        // Fallback manuel
         function useFallbackGeocoding() {
             if (userLatitude && userLongitude) {
                 document.getElementById('locationError').style.display = 'none';
@@ -2260,7 +2158,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
         }
 
-        // Fetch avec timeout
         async function fetchWithTimeout(url, options = {}, timeout = 10000) {
             const controller = new AbortController();
             const id = setTimeout(() => controller.abort(), timeout);
@@ -2278,7 +2175,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
         }
 
-        // Mettre à jour tous les formulaires avec la localisation
         function updateAllFormsWithLocation(lat, lng) {
             const forms = [
                 { lat: 'latitude', lng: 'longitude', adresse: 'adresseDetails', quartier: 'quartier', ville: 'ville', pays: 'pays', date: 'dateAppareil' },
@@ -2295,7 +2191,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             });
         }
 
-        // Mettre à jour tous les formulaires avec l'adresse
         function updateAllFormsWithAddress(address, quartier, ville, pays) {
             const forms = [
                 { adresse: 'adresseDetails', quartier: 'quartier', ville: 'ville', pays: 'pays' },
@@ -2317,7 +2212,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             });
         }
 
-        // Mettre à jour l'affichage de la précision
         function updateAccuracyDisplay(accuracy) {
             const accuracyBar = document.getElementById('accuracyBar');
             const accuracyValue = document.getElementById('accuracyValue');
@@ -2345,7 +2239,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
         }
 
-        // Activer les boutons de pointage
         function enablePointageButtons() {
             const buttons = [
                 'btnStart', 'btnPauseDebut', 'btnPauseFin', 'btnEnd'
@@ -2356,7 +2249,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 if (button) {
                     button.disabled = false;
                     button.title = "Prêt pour le pointage - Localisation validée";
-                    // Ajouter une animation de confirmation
                     button.style.animation = 'pulse 2s infinite';
                     setTimeout(() => {
                         button.style.animation = '';
@@ -2365,7 +2257,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             });
         }
 
-        // Gérer les erreurs GPS
         function handleGPSError(error) {
             let message = '';
             
@@ -2386,7 +2277,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             showError(message);
         }
 
-        // Afficher une erreur
         function showError(message) {
             document.getElementById('locationStatus').textContent = message;
             document.getElementById('locationStatus').style.color = '#dc2626';
@@ -2397,7 +2287,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             document.getElementById('locationError').style.display = 'block';
             document.getElementById('addressDetails').style.display = 'none';
             
-            // Désactiver les boutons en cas d'erreur
             const buttons = ['btnStart', 'btnPauseDebut', 'btnPauseFin', 'btnEnd'];
             buttons.forEach(buttonId => {
                 const button = document.getElementById(buttonId);
@@ -2405,7 +2294,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             });
         }
 
-        // Actualiser la localisation
         function refreshLocation() {
             console.log("🔄 Actualisation intelligente du GPS...");
             
@@ -2421,7 +2309,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 if (button) button.disabled = true;
             });
             
-            // Nettoyer les watchers existants
             if (watchId) {
                 navigator.geolocation.clearWatch(watchId);
                 watchId = null;
@@ -2431,15 +2318,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 highAccuracyWatchId = null;
             }
             
-            // Vider le cache pour forcer une nouvelle recherche
             geocodingCache.clear();
             lastAddressFetch = 0;
             
-            // Redémarrer avec stratégie intelligente
             startIntelligentGPS();
         }
 
-        // Plein écran
         function toggleFullscreen() {
             const mapContainer = document.getElementById('map').parentElement;
             
@@ -2464,9 +2348,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
         }
 
-        // Gestion des formulaires avec heure LOCALE exacte
         document.addEventListener('DOMContentLoaded', function() {
-            // Initialiser la carte immédiatement
             initMap();
             
             const forms = document.querySelectorAll('.pointage-form');
@@ -2486,25 +2368,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         return;
                     }
                     
-                    // 🔥 CAPTURE L'HEURE LOCALE EXACTE AU MOMENT DU CLIC
                     const localTime = captureLocalTime();
                     console.log('🕐 Heure locale exacte capturée:', localTime);
                     
-                    // Mettre à jour les champs d'heure et de date dans le formulaire actuel
                     const heureField = this.querySelector('input[id*="heureAppareil"]');
                     const dateField = this.querySelector('input[id*="dateAppareil"]');
                     
                     if (heureField) {
-                        heureField.value = localTime.heure; // Format HH:MM:SS
+                        heureField.value = localTime.heure;
                         console.log('✅ Heure locale enregistrée dans le champ:', heureField.value);
                     }
                     
                     if (dateField) {
-                        dateField.value = localTime.date; // Format YYYY-MM-DD
+                        dateField.value = localTime.date;
                         console.log('✅ Date locale enregistrée dans le champ:', dateField.value);
                     }
                     
-                    // Afficher l'heure exacte à l'utilisateur
                     const heureDisplay = document.getElementById('heureExacteDisplay');
                     const heureTexte = document.getElementById('heureExacteTexte');
                     const heureDate = document.getElementById('heureExacteDate');
@@ -2513,7 +2392,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     heureDate.textContent = `Date: ${localTime.dateAffichage}`;
                     heureDisplay.style.display = 'block';
                     
-                    // Confirmation pour les actions importantes
                     const action = this.querySelector('input[name="action"]').value;
                     let confirmMessage = '';
                     let actionName = '';
@@ -2554,7 +2432,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             });
         });
 
-        // Nettoyage
         window.addEventListener('beforeunload', function() {
             if (watchId) {
                 navigator.geolocation.clearWatch(watchId);
@@ -2564,23 +2441,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
         });
 
-        // Détection mobile et optimisations
         function isMobileDevice() {
             return /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
         }
 
         if (isMobileDevice()) {
             console.log("📱 Mode mobile détecté - Optimisations avancées activées");
-            // Ajouter des métadonnées pour PWA
             if ('serviceWorker' in navigator) {
                 navigator.serviceWorker.register('/sw.js').catch(console.error);
             }
         }
 
-        // Écouter les changements de plein écran
         document.addEventListener('fullscreenchange', function() {
             isFullscreen = !isFullscreen;
-            // Redimensionner la carte quand on change de mode
             setTimeout(() => {
                 if (map) map.invalidateSize();
             }, 300);
@@ -2598,7 +2471,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }, 300);
         });
 
-        // Rechargement après succès
         <?php if ($message_type === 'success'): ?>
             setTimeout(() => {
                 window.location.reload();

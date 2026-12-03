@@ -9,27 +9,22 @@ if (!isset($_SESSION['user_id']) || $_SESSION['is_admin']) {
 
 $user_id = $_SESSION['user_id'];
 
-// Récupérer les préférences utilisateur (comme dans param.php)
 try {
     $stmt = $pdo->prepare("SELECT * FROM user_preferences WHERE user_id = ?");
     $stmt->execute([$user_id]);
     $preferences = $stmt->fetch();
     
     if (!$preferences) {
-        // Créer des préférences par défaut
         $stmt = $pdo->prepare("INSERT INTO user_preferences (user_id, theme, font_size, notifications, accessibility_mode) VALUES (?, 'light', 'medium', 1, 0)");
         $stmt->execute([$user_id]);
-        // Re-récupérer les préférences après insertion
         $stmt = $pdo->prepare("SELECT * FROM user_preferences WHERE user_id = ?");
         $stmt->execute([$user_id]);
         $preferences = $stmt->fetch();
     }
 } catch(PDOException $e) {
-    // Si la table n'existe pas, utiliser des valeurs par défaut
     $preferences = ['theme' => 'light', 'font_size' => 'medium', 'notifications' => 1, 'accessibility_mode' => 0];
 }
 
-// Déterminer le thème actuel pour l'affichage
 $currentTheme = $preferences['theme'] ?? 'light';
 
 try {
@@ -100,7 +95,6 @@ try {
     <title>Tableau de Bord - Ziris</title>
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
 
-    <!-- PWA Meta Tags -->
     <meta name="theme-color" content="#4361ee"/>
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -114,9 +108,7 @@ try {
     <meta name="apple-mobile-web-app-title" content="Ziris">
     
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
-    <!-- Dans la section <head> de dashboard.php -->
 <script>
-    // Enregistrement du Service Worker au chargement
     if ('serviceWorker' in navigator) {
         window.addEventListener('load', function() {
             console.log('Enregistrement du Service Worker...');
@@ -124,7 +116,6 @@ try {
                 .then(function(registration) {
                     console.log('Service Worker enregistré avec succès:', registration.scope);
                     
-                    // Vérifier les mises à jour
                     registration.addEventListener('updatefound', () => {
                         console.log('Nouveau Service Worker trouvé');
                         const newWorker = registration.installing;
@@ -144,7 +135,6 @@ try {
 </script>
 </head>
 <body>
-    <!-- Header -->
     <header class="employee-header">
         <div class="header-content">
             <div class="header-left">
@@ -176,7 +166,6 @@ try {
         </div>
     </header>
 
-    <!-- Navigation -->
     <nav class="employee-nav">
         <div class="nav-content">
             <a href="dashboard.php" class="nav-item active">
@@ -204,7 +193,6 @@ try {
     </nav>
 
     <main class="employee-main">
-        <!-- En-tête avec informations personnelles -->
         <div class="welcome-section">
             <div class="welcome-content">
                 <h1>Bonjour, <?php echo htmlspecialchars($user['nom']); ?> !</h1>
@@ -227,7 +215,6 @@ try {
             </div>
         </div>
 
-        <!-- Statistiques du mois -->
         <div class="stats-section">
             <h2>Statistiques du Mois</h2>
             <div class="stats-grid">
@@ -274,7 +261,6 @@ try {
             </div>
         </div>
 
-        <!-- Pointage du jour -->
         <div class="pointage-section">
             <div class="pointage-header">
                 <h2>Pointage du Jour</h2>
@@ -316,7 +302,6 @@ try {
             </div>
         </div>
 
-        <!-- Historique récent -->
         <div class="history-section">
             <div class="section-header">
                 <h2>Historique Récent</h2>
@@ -475,9 +460,7 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 });
 </script>
-    <!-- Après les autres scripts -->
 <script>
-    // pwa-notifications.js
 class PWANotifications {
     constructor() {
         this.notificationsEnabled = false;
@@ -485,21 +468,17 @@ class PWANotifications {
     }
 
     async init() {
-        // Vérifier si les notifications sont supportées
         if (!('Notification' in window) || !('serviceWorker' in navigator)) {
             console.log('Notifications non supportées');
             return;
         }
 
-        // Vérifier l'état actuel des permissions
         await this.checkPermission();
         
-        // Synchroniser avec le service worker
         await this.syncWithServiceWorker();
     }
 
     async checkPermission() {
-        // Demander la permission si pas encore accordée
         if (Notification.permission === 'default') {
             const permission = await Notification.requestPermission();
             this.notificationsEnabled = permission === 'granted';
@@ -517,15 +496,12 @@ class PWANotifications {
     async syncWithServiceWorker() {
         if (!this.notificationsEnabled) return;
         
-        // Vérifier si le service worker est actif
         if (navigator.serviceWorker.controller) {
-            // Envoyer un message pour activer les rappels
             navigator.serviceWorker.controller.postMessage({
                 type: 'TOGGLE_REMINDERS',
                 enabled: this.notificationsEnabled
             });
         } else {
-            // Attendre que le service worker soit prêt
             navigator.serviceWorker.ready.then(registration => {
                 registration.active.postMessage({
                     type: 'TOGGLE_REMINDERS',
@@ -541,11 +517,10 @@ class PWANotifications {
 
     loadPreference() {
         const saved = localStorage.getItem('pwa-notifications-enabled');
-        this.notificationsEnabled = saved !== 'false'; // Par défaut true
+        this.notificationsEnabled = saved !== 'false';
     }
 
     showWelcomeNotification() {
-        // Envoyer une notification de bienvenue
         if ('serviceWorker' in navigator && navigator.serviceWorker.controller) {
             navigator.serviceWorker.controller.postMessage({
                 type: 'TEST_NOTIFICATION'
@@ -553,7 +528,6 @@ class PWANotifications {
         }
     }
 
-    // Méthode pour tester les notifications
     async testNotification() {
         if (!this.notificationsEnabled) {
             await this.requestPermission();
@@ -571,7 +545,6 @@ class PWANotifications {
         }
     }
 
-    // Demander explicitement la permission
     async requestPermission() {
         if (!('Notification' in window)) {
             alert('Votre navigateur ne supporte pas les notifications');
@@ -589,7 +562,6 @@ class PWANotifications {
         return this.notificationsEnabled;
     }
 
-    // Vérifier les heures de rappel configurées
     getReminderTimes() {
         return [
             { time: '08:00', label: 'Début de présence' },
@@ -600,20 +572,17 @@ class PWANotifications {
     }
 }
 
-// Initialisation
 let pwaNotifications;
 
 document.addEventListener('DOMContentLoaded', () => {
     pwaNotifications = new PWANotifications();
     
-    // Ajouter un bouton de test dans l'interface employé si désiré
     if (window.location.pathname.includes('/employee/')) {
         addNotificationControls();
     }
 });
 
 function addNotificationControls() {
-    // Créer un bouton dans la sidebar ou dashboard
     setTimeout(() => {
         const sidebar = document.querySelector('.sidebar') || document.querySelector('.navbar');
         if (sidebar) {
@@ -633,7 +602,6 @@ function addNotificationControls() {
 
 
     <script>
-        // Horloge en temps réel
         function updateClock() {
             const now = new Date();
             const timeString = now.toLocaleTimeString('fr-FR');
@@ -642,7 +610,6 @@ function addNotificationControls() {
         setInterval(updateClock, 1000);
         updateClock();
 
-        // Animation des cartes
         document.addEventListener('DOMContentLoaded', function() {
             const cards = document.querySelectorAll('.stat-card, .history-card');
             cards.forEach((card, index) => {
@@ -653,7 +620,6 @@ function addNotificationControls() {
     </script>
 
     <style>
-        /* Variables CSS pour les thèmes */
         :root {
             --primary: #4361ee;
             --primary-dark: #3a56d4;
@@ -668,7 +634,6 @@ function addNotificationControls() {
             --shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
             --transition: all 0.3s ease;
             
-            /* Variables pour le thème clair */
             --bg-primary: #ffffff;
             --bg-secondary: #f8f9fa;
             --bg-card: #ffffff;
@@ -677,7 +642,6 @@ function addNotificationControls() {
             --border-color: #e9ecef;
         }
 
-        /* Thème sombre */
         [data-theme="dark"] {
             --bg-primary: #121212;
             --bg-secondary: #1e1e1e;
@@ -702,7 +666,6 @@ function addNotificationControls() {
             line-height: 1.6;
         }
 
-        /* Header */
         .employee-header {
             background: var(--bg-card);
             box-shadow: var(--shadow);
@@ -1171,7 +1134,6 @@ function addNotificationControls() {
             color: var(--primary);
         }
 
-        /* Animations */
         .fade-in {
             animation: fadeIn 0.6s ease;
         }

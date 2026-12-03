@@ -9,27 +9,22 @@ if (!isset($_SESSION['user_id']) || $_SESSION['is_admin']) {
 
 $user_id = $_SESSION['user_id'];
 
-// Récupérer les préférences utilisateur (comme dans param.php)
 try {
     $stmt = $pdo->prepare("SELECT * FROM user_preferences WHERE user_id = ?");
     $stmt->execute([$user_id]);
     $preferences = $stmt->fetch();
     
     if (!$preferences) {
-        // Créer des préférences par défaut
         $stmt = $pdo->prepare("INSERT INTO user_preferences (user_id, theme, font_size, notifications, accessibility_mode) VALUES (?, 'light', 'medium', 1, 0)");
         $stmt->execute([$user_id]);
-        // Re-récupérer les préférences après insertion
         $stmt = $pdo->prepare("SELECT * FROM user_preferences WHERE user_id = ?");
         $stmt->execute([$user_id]);
         $preferences = $stmt->fetch();
     }
 } catch(PDOException $e) {
-    // Si la table n'existe pas, utiliser des valeurs par défaut
     $preferences = ['theme' => 'light', 'font_size' => 'medium', 'notifications' => 1, 'accessibility_mode' => 0];
 }
 
-// Déterminer le thème actuel pour l'affichage
 $currentTheme = $preferences['theme'] ?? 'light';
 
 try {
@@ -116,7 +111,6 @@ try {
     <title>Mes Présences - Ziris</title>
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
 
-    <!-- PWA Meta Tags -->
     <meta name="theme-color" content="#4361ee"/>
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -132,7 +126,6 @@ try {
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
 </head>
 <body>
-    <!-- Header -->
     <header class="employee-header">
         <div class="header-content">
             <div class="header-left">
@@ -164,7 +157,6 @@ try {
         </div>
     </header>
 
-    <!-- Navigation -->
     <nav class="employee-nav">
         <div class="nav-content">
             <a href="dashboard.php" class="nav-item">
@@ -196,7 +188,6 @@ try {
             <p>Historique complet de vos pointages</p>
         </div>
 
-        <!-- Statistiques -->
         <div class="stats-section">
             <div class="stats-grid">
                 <div class="stat-card">
@@ -238,7 +229,6 @@ try {
             </div>
         </div>
 
-        <!-- Filtres -->
         <div class="filters-section">
             <div class="filters-card">
                 <h3><i class="fas fa-filter"></i> Filtres</h3>
@@ -262,7 +252,6 @@ try {
             </div>
         </div>
 
-        <!-- Liste des présences -->
         <div class="presences-section">
             <div class="section-header">
                 <h2>Historique des Pointages</h2>
@@ -352,7 +341,6 @@ try {
     </main>
 
     <style>
-        /* Variables CSS pour les thèmes */
         :root {
             --primary: #4361ee;
             --primary-dark: #3a56d4;
@@ -367,7 +355,6 @@ try {
             --shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
             --transition: all 0.3s ease;
             
-            /* Variables pour le thème clair */
             --bg-primary: #ffffff;
             --bg-secondary: #f8f9fa;
             --bg-card: #ffffff;
@@ -376,7 +363,6 @@ try {
             --border-color: #e9ecef;
         }
 
-        /* Thème sombre */
         [data-theme="dark"] {
             --bg-primary: #121212;
             --bg-secondary: #1e1e1e;
@@ -488,7 +474,6 @@ try {
             color: var(--danger);
         }
 
-        /* Navigation */
         .employee-nav {
             background: var(--bg-card);
             border-bottom: 1px solid var(--border-color);
@@ -517,7 +502,6 @@ try {
             border-bottom-color: var(--primary);
         }
 
-        /* Main Content */
         .employee-main {
             max-width: 1200px;
             margin: 0 auto;
@@ -525,7 +509,6 @@ try {
             background: var(--bg-primary);
         }
 
-        /* Page Header */
         .page-header {
             margin-bottom: 30px;
         }
@@ -540,7 +523,6 @@ try {
             color: var(--text-secondary);
         }
 
-        /* Stats Section */
         .stats-section {
             margin-bottom: 30px;
         }
@@ -602,7 +584,6 @@ try {
             font-size: 14px;
         }
 
-        /* Filters Section */
         .filters-section {
             margin-bottom: 30px;
         }
@@ -693,7 +674,6 @@ try {
             box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
         }
 
-        /* Presences Section */
         .presences-section {
             background: var(--bg-card);
             border-radius: var(--border-radius);
@@ -866,7 +846,6 @@ try {
             color: var(--text-primary);
         }
 
-        /* Animations */
         .fade-in {
             animation: fadeIn 0.6s ease;
         }
@@ -929,10 +908,8 @@ try {
     <script>
         function exportToPDF() {
             alert('Fonctionnalité d\'export PDF à implémenter');
-            // Implémentation future avec une bibliothèque PDF
         }
 
-        // Animation des cartes
         document.addEventListener('DOMContentLoaded', function() {
             const cards = document.querySelectorAll('.stat-card, .presence-card');
             cards.forEach((card, index) => {
