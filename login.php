@@ -32,7 +32,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $user = $stmt->fetch();
             
             if ($user) {
-                // Vérifier le mot de passe
                 if (password_verify($password, $user['password'])) {
                     $_SESSION['user_id'] = $user['id'];
                     $_SESSION['user_name'] = $user['nom'];
@@ -61,7 +60,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-// Fonction pour créer les tables si elles n'existent pas
 function createDatabaseTables($pdo) {
     $sql = "
     -- Table des postes/roles dans l'entreprise
@@ -138,7 +136,6 @@ function createDatabaseTables($pdo) {
     <title>Connexion - Ziris | Système de Présence</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 
-    <!-- PWA Meta Tags -->
 <meta name="theme-color" content="#4361ee"/>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -146,7 +143,6 @@ function createDatabaseTables($pdo) {
 <link rel="apple-touch-icon" href="icons/icon-152x152.png">
 <link rel="manifest" href="manifest.json">
 
-<!-- PWA Configuration -->
 <link rel="manifest" href="manifest.json">
 <link rel="stylesheet" href="pwa-install.css">
 <script src="pwa-install.js" defer></script>
@@ -156,7 +152,6 @@ function createDatabaseTables($pdo) {
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Ziris">
 
-<!-- CSS existant -->
 <link rel="stylesheet" href="../css/employee.css">
 <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
     <style>
@@ -666,7 +661,6 @@ function createDatabaseTables($pdo) {
     </div>
 
     <script>
-        // Toggle password visibility
         document.getElementById('togglePassword').addEventListener('click', function() {
             const passwordInput = document.getElementById('password');
             const icon = this.querySelector('i');
@@ -682,7 +676,6 @@ function createDatabaseTables($pdo) {
             }
         });
 
-        // Animation du formulaire
         document.addEventListener('DOMContentLoaded', function() {
             const form = document.getElementById('loginForm');
             const inputs = form.querySelectorAll('.form-control');
@@ -697,7 +690,6 @@ function createDatabaseTables($pdo) {
                 });
             });
 
-            // Effet de chargement sur le bouton
             form.addEventListener('submit', function() {
                 const button = document.getElementById('loginButton');
                 button.innerHTML = '<div class="loading"></div> Connexion...';
