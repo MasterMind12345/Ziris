@@ -8,27 +8,22 @@ if (!isset($_SESSION['user_id']) || !isAdmin($_SESSION['user_id'])) {
     exit;
 }
 
-// Récupérer les préférences utilisateur (admin)
 try {
     $stmt = $pdo->prepare("SELECT * FROM user_preferences WHERE user_id = ?");
     $stmt->execute([$_SESSION['user_id']]);
     $preferences = $stmt->fetch();
     
     if (!$preferences) {
-        // Créer des préférences par défaut pour l'admin
         $stmt = $pdo->prepare("INSERT INTO user_preferences (user_id, theme, font_size, notifications, accessibility_mode) VALUES (?, 'light', 'medium', 1, 0)");
         $stmt->execute([$_SESSION['user_id']]);
-        // Re-récupérer les préférences après insertion
         $stmt = $pdo->prepare("SELECT * FROM user_preferences WHERE user_id = ?");
         $stmt->execute([$_SESSION['user_id']]);
         $preferences = $stmt->fetch();
     }
 } catch(PDOException $e) {
-    // Si la table n'existe pas, utiliser des valeurs par défaut
     $preferences = ['theme' => 'light', 'font_size' => 'medium', 'notifications' => 1, 'accessibility_mode' => 0];
 }
 
-// Déterminer le thème actuel pour l'affichage
 $currentTheme = $preferences['theme'] ?? 'light';
 
 $missing_tables = checkDatabaseTables();
@@ -46,11 +41,9 @@ $recentActivities = getRecentActivities();
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Dashboard - Ziris Admin</title>
     
-    <!-- Style CSS principal avec support du thème -->
     <link rel="stylesheet" href="css/style.css">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
 
-    <!-- PWA Meta Tags -->
     <meta name="theme-color" content="#4361ee"/>
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -58,7 +51,6 @@ $recentActivities = getRecentActivities();
     <link rel="apple-touch-icon" href="icons/icon-152x152.png">
     <link rel="manifest" href="/manifest.json">
 
-    <!-- PWA Configuration -->
     <link rel="manifest" href="/manifest.json">
     <link rel="stylesheet" href="/pwa-install.css">
     <script src="/pwa-install.js" defer></script>
@@ -68,9 +60,7 @@ $recentActivities = getRecentActivities();
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="Ziris">
 
-    <!-- CSS supplémentaire pour le thème -->
     <style>
-        /* Variables CSS pour les thèmes - alignées avec pointage.php */
         :root {
             --primary: #4361ee;
             --primary-dark: #3a56d4;
@@ -102,7 +92,6 @@ $recentActivities = getRecentActivities();
             --shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
         }
 
-        /* Appliquer les variables CSS au body */
         body {
             background-color: var(--bg-primary);
             color: var(--text-primary);
@@ -113,7 +102,6 @@ $recentActivities = getRecentActivities();
             background-color: var(--bg-primary);
         }
 
-        /* Page Header */
         .page-header {
             margin-bottom: 40px;
             text-align: center;
@@ -266,7 +254,6 @@ $recentActivities = getRecentActivities();
             letter-spacing: 0.5px;
         }
 
-        /* Content Grid */
         .content-grid {
             display: grid;
             grid-template-columns: 2fr 1fr;
@@ -279,7 +266,6 @@ $recentActivities = getRecentActivities();
             }
         }
 
-        /* Chart Container */
         .chart-container {
             background: var(--bg-card);
             border-radius: 20px;
@@ -309,7 +295,6 @@ $recentActivities = getRecentActivities();
             color: var(--primary);
         }
 
-        /* Recent Activity */
         .recent-activity {
             background: var(--bg-card);
             border-radius: 20px;
@@ -447,7 +432,6 @@ $recentActivities = getRecentActivities();
             z-index: 1;
         }
 
-        /* Quick Actions */
         .quick-actions {
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
@@ -492,7 +476,6 @@ $recentActivities = getRecentActivities();
             font-size: 14px;
         }
 
-        /* Animations */
         @keyframes fadeIn {
             to {
                 opacity: 1;
@@ -509,7 +492,6 @@ $recentActivities = getRecentActivities();
             }
         }
 
-        /* Stats Grid Animation */
         .stat-card {
             animation: fadeInUp 0.6s ease forwards;
             opacity: 0;
@@ -528,14 +510,12 @@ $recentActivities = getRecentActivities();
             }
         }
 
-        /* Activity Items Animation */
         .activity-item:nth-child(1) { animation-delay: 0.1s; }
         .activity-item:nth-child(2) { animation-delay: 0.2s; }
         .activity-item:nth-child(3) { animation-delay: 0.3s; }
         .activity-item:nth-child(4) { animation-delay: 0.4s; }
         .activity-item:nth-child(5) { animation-delay: 0.5s; }
 
-        /* Responsive Design */
         @media (max-width: 768px) {
             .page-header h1 {
                 font-size: 28px;
@@ -602,7 +582,6 @@ $recentActivities = getRecentActivities();
             }
         }
 
-        /* Empty State */
         .empty-state {
             text-align: center;
             padding: 40px 20px;
@@ -621,7 +600,6 @@ $recentActivities = getRecentActivities();
             margin: 0;
         }
 
-        /* System Status */
         .system-status {
             display: flex;
             justify-content: space-between;
@@ -665,7 +643,6 @@ $recentActivities = getRecentActivities();
     <?php include 'includes/sidebar.php'; ?>
     
     <main class="main-content">
-        <!-- Welcome Message -->
         <div class="welcome-message">
             <h2>Bienvenue dans l'interface d'administration Ziris</h2>
             <p>Gérez efficacement les présences et les employés de votre entreprise</p>
@@ -678,7 +655,6 @@ $recentActivities = getRecentActivities();
             </div>
         <?php endif; ?>
 
-        <!-- Quick Actions -->
         <div class="quick-actions">
             <a href="users.php" class="quick-action-card">
                 <i class="fas fa-users"></i>
@@ -702,7 +678,6 @@ $recentActivities = getRecentActivities();
             </a>
         </div>
         
-        <!-- Stats Grid -->
         <div class="stats-grid">
             <div class="stat-card">
                 <div class="stat-icon">
@@ -745,15 +720,12 @@ $recentActivities = getRecentActivities();
             </div>
         </div>
         
-        <!-- Main Content Grid -->
         <div class="content-grid">
-            <!-- Chart Container -->
             <div class="chart-container">
                 <h2><i class="fas fa-chart-line"></i> Présences cette semaine</h2>
                 <canvas id="weeklyChart" style="width: 100%; height: 300px;"></canvas>
             </div>
             
-            <!-- Recent Activity -->
             <div class="recent-activity">
                 <h2><i class="fas fa-history"></i> Activité récente</h2>
                 <div class="activity-list">
@@ -780,7 +752,6 @@ $recentActivities = getRecentActivities();
             </div>
         </div>
 
-        <!-- System Status -->
         <div class="system-status">
             <div class="status-item">
                 <div class="status-label">Base de données</div>
@@ -806,10 +777,8 @@ $recentActivities = getRecentActivities();
     
     <script>
         document.addEventListener('DOMContentLoaded', function() {
-            // Données pour le graphique (exemple)
             const ctx = document.getElementById('weeklyChart').getContext('2d');
             
-            // Déterminer les couleurs en fonction du thème
             const isDarkTheme = document.documentElement.getAttribute('data-theme') === 'dark';
             
             const gridColor = isDarkTheme ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)';
@@ -817,7 +786,6 @@ $recentActivities = getRecentActivities();
             const primaryColor = '#4361ee';
             const secondaryColor = '#7209b7';
             
-            // Données de la semaine (exemple)
             const days = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
             const presenceData = [45, 52, 48, 55, 53, 30, 15]; // Exemple de données
             
@@ -906,28 +874,22 @@ $recentActivities = getRecentActivities();
                 }
             });
 
-            // Animation des cartes de stats
             const statCards = document.querySelectorAll('.stat-card');
             statCards.forEach((card, index) => {
                 card.style.animationDelay = (index * 0.1) + 's';
             });
 
-            // Animation des activités récentes
             const activityItems = document.querySelectorAll('.activity-item');
             activityItems.forEach((item, index) => {
                 item.style.animationDelay = (index * 0.1) + 's';
             });
 
-            // Mettre à jour les données en temps réel
             function updateDashboardData() {
-                // Ici, vous pourriez faire une requête AJAX pour récupérer les données mises à jour
                 console.log('Mise à jour des données du dashboard...');
             }
 
-            // Mettre à jour toutes les 5 minutes
             setInterval(updateDashboardData, 300000);
 
-            // Ajouter un effet de pulsation aux icônes de stats
             statCards.forEach(card => {
                 const icon = card.querySelector('.stat-icon i');
                 setInterval(() => {
@@ -939,7 +901,6 @@ $recentActivities = getRecentActivities();
             });
         });
 
-        // Animation CSS
         const style = document.createElement('style');
         style.textContent = `
             @keyframes fadeInUp {

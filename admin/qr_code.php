@@ -19,7 +19,6 @@ $qrUrl = generateQRCode();
     <link rel="stylesheet" href="css/style.css">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
 
-    <!-- PWA Meta Tags -->
 <meta name="theme-color" content="#4361ee"/>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -27,7 +26,6 @@ $qrUrl = generateQRCode();
 <link rel="apple-touch-icon" href="icons/icon-152x152.png">
 <link rel="manifest" href="/manifest.json">
 
-<!-- PWA Configuration -->
 <link rel="manifest" href="/manifest.json">
 <link rel="stylesheet" href="/pwa-install.css">
 <script src="/pwa-install.js" defer></script>
@@ -37,7 +35,6 @@ $qrUrl = generateQRCode();
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Ziris">
 
-<!-- CSS existant -->
 <link rel="stylesheet" href="../css/employee.css">
 <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
 </head>
@@ -178,7 +175,6 @@ $qrUrl = generateQRCode();
     </style>
     
     <script>
-        // Télécharger le QR Code
         function downloadQRCode() {
             const qrImage = document.getElementById('qrImage');
             const link = document.createElement('a');
@@ -188,7 +184,6 @@ $qrUrl = generateQRCode();
             showNotification('QR Code téléchargé avec succès!', 'success');
         }
 
-        // Imprimer le QR Code
         function printQRCode() {
             const printWindow = window.open('', '_blank');
             const qrUrl = document.getElementById('qrUrl').value;
@@ -244,7 +239,6 @@ $qrUrl = generateQRCode();
             printWindow.print();
         }
 
-        // Rafraîchir le QR Code
         function refreshQRCode() {
             if (confirm('Voulez-vous régénérer le QR Code ?')) {
                 const qrUrl = document.getElementById('qrUrl').value;
@@ -254,7 +248,6 @@ $qrUrl = generateQRCode();
             }
         }
 
-        // Copier l'URL dans le presse-papier
         function copyUrl() {
             const urlInput = document.getElementById('qrUrl');
             urlInput.select();
@@ -263,9 +256,7 @@ $qrUrl = generateQRCode();
             showNotification('Lien copié dans le presse-papier!', 'success');
         }
 
-        // Afficher une notification
         function showNotification(message, type = 'info') {
-            // Supprimer les notifications existantes
             const existingNotifications = document.querySelectorAll('.notification');
             existingNotifications.forEach(notification => notification.remove());
 
@@ -299,7 +290,6 @@ $qrUrl = generateQRCode();
             }, 3000);
         }
 
-        // Ajouter les styles d'animation
         document.addEventListener('DOMContentLoaded', function() {
             const style = document.createElement('style');
             style.textContent = `
@@ -314,7 +304,6 @@ $qrUrl = generateQRCode();
             `;
             document.head.appendChild(style);
 
-            // Vérifier que l'image est chargée
             const qrImage = document.getElementById('qrImage');
             qrImage.onerror = function() {
                 this.src = `https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=${encodeURIComponent('<?php echo $qrUrl; ?>')}&color=4361ee&bgcolor=ffffff&margin=10`;

@@ -3,13 +3,11 @@ session_start();
 require_once '../config/database.php';
 require_once 'includes/functions.php';
 
-// Vérifier si l'utilisateur est connecté et est admin
 if (!isset($_SESSION['user_id']) || !isAdmin($_SESSION['user_id'])) {
     header('Location: ../login.php');
     exit;
 }
 
-// Récupérer l'utilisateur admin
 try {
     $stmt = $pdo->prepare("SELECT u.*, p.nom as poste_nom FROM users u LEFT JOIN postes p ON u.poste_id = p.id WHERE u.id = ?");
     $stmt->execute([$_SESSION['user_id']]);
@@ -18,33 +16,27 @@ try {
     die("Erreur de base de données.");
 }
 
-// Récupérer les préférences utilisateur
 try {
     $stmt = $pdo->prepare("SELECT * FROM user_preferences WHERE user_id = ?");
     $stmt->execute([$_SESSION['user_id']]);
     $preferences = $stmt->fetch();
     
     if (!$preferences) {
-        // Créer des préférences par défaut
         $stmt = $pdo->prepare("INSERT INTO user_preferences (user_id, theme, font_size, notifications, accessibility_mode) VALUES (?, 'light', 'medium', 1, 0)");
         $stmt->execute([$_SESSION['user_id']]);
-        // Re-récupérer les préférences après insertion
         $stmt = $pdo->prepare("SELECT * FROM user_preferences WHERE user_id = ?");
         $stmt->execute([$_SESSION['user_id']]);
         $preferences = $stmt->fetch();
     }
 } catch(PDOException $e) {
-    // Si la table n'existe pas, utiliser des valeurs par défaut
     $preferences = ['theme' => 'light', 'font_size' => 'medium', 'notifications' => 1, 'accessibility_mode' => 0];
 }
 
-// Déterminer le thème actuel
 $currentTheme = $preferences['theme'] ?? 'light';
 
 $message = '';
 $message_type = '';
 
-// Traitement du formulaire de mise à jour des paramètres
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $theme = $_POST['theme'] ?? 'light';
     $font_size = $_POST['font_size'] ?? 'medium';
@@ -52,13 +44,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $accessibility_mode = isset($_POST['accessibility_mode']) ? 1 : 0;
     
     try {
-        // Vérifier d'abord si l'utilisateur a déjà des préférences
         $stmt = $pdo->prepare("SELECT id FROM user_preferences WHERE user_id = ?");
         $stmt->execute([$_SESSION['user_id']]);
         $existing_preferences = $stmt->fetch();
         
         if ($existing_preferences) {
-            // Mettre à jour les préférences existantes
             $stmt = $pdo->prepare("
                 UPDATE user_preferences 
                 SET theme = ?, font_size = ?, notifications = ?, accessibility_mode = ?, updated_at = CURRENT_TIMESTAMP 
@@ -67,7 +57,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $result = $stmt->execute([$theme, $font_size, $notifications, $accessibility_mode, $_SESSION['user_id']]);
             
             if ($result) {
-                // Recharger les préférences depuis la base
                 $stmt = $pdo->prepare("SELECT * FROM user_preferences WHERE user_id = ?");
                 $stmt->execute([$_SESSION['user_id']]);
                 $preferences = $stmt->fetch();
@@ -79,7 +68,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $message_type = "error";
             }
         } else {
-            // Insérer de nouvelles préférences
             $stmt = $pdo->prepare("
                 INSERT INTO user_preferences (user_id, theme, font_size, notifications, accessibility_mode) 
                 VALUES (?, ?, ?, ?, ?)
@@ -87,7 +75,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $result = $stmt->execute([$_SESSION['user_id'], $theme, $font_size, $notifications, $accessibility_mode]);
             
             if ($result) {
-                // Recharger les préférences depuis la base
                 $stmt = $pdo->prepare("SELECT * FROM user_preferences WHERE user_id = ?");
                 $stmt->execute([$_SESSION['user_id']]);
                 $preferences = $stmt->fetch();
@@ -115,7 +102,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <link rel="stylesheet" href="css/style.css">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
 
-    <!-- PWA Meta Tags -->
     <meta name="theme-color" content="#4361ee"/>
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -123,7 +109,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <link rel="apple-touch-icon" href="icons/icon-152x152.png">
     <link rel="manifest" href="/manifest.json">
 
-    <!-- PWA Configuration -->
     <link rel="manifest" href="/manifest.json">
     <link rel="stylesheet" href="/pwa-install.css">
     <script src="/pwa-install.js" defer></script>
@@ -133,12 +118,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="Ziris">
 
-    <!-- CSS existant -->
     <link rel="stylesheet" href="../css/employee.css">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
 
     <style>
-        /* Variables CSS pour les thèmes */
         :root {
             --primary: #4361ee;
             --primary-dark: #3a56d4;
@@ -153,7 +136,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             --shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
             --transition: all 0.3s ease;
             
-            /* Variables pour le thème clair */
             --bg-primary: #ffffff;
             --bg-secondary: #f8f9fa;
             --bg-card: #ffffff;
@@ -162,7 +144,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             --border-color: #e9ecef;
         }
 
-        /* Thème sombre */
         [data-theme="dark"] {
             --bg-primary: #121212;
             --bg-secondary: #1e1e1e;
@@ -226,7 +207,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             box-shadow: var(--shadow);
         }
 
-        /* Theme Toggle */
         .theme-toggle {
             display: flex;
             gap: 10px;
@@ -266,7 +246,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             box-shadow: 0 2px 8px rgba(67, 97, 238, 0.3);
         }
 
-        /* Font Size Toggle */
         .font-size-toggle {
             display: flex;
             gap: 10px;
@@ -311,7 +290,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             box-shadow: 0 2px 8px rgba(67, 97, 238, 0.3);
         }
 
-        /* Toggle Switch */
         .toggle-switch {
             position: relative;
             display: inline-block;
@@ -358,7 +336,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             transform: translateX(30px);
         }
 
-        /* Form Elements */
         .form-group {
             margin-bottom: 20px;
         }
@@ -385,7 +362,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             border-top: 1px solid var(--border-color);
         }
 
-        /* Settings Cards */
         .setting-card {
             background: var(--bg-secondary);
             border-radius: 10px;
@@ -405,7 +381,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             color: var(--text-secondary);
         }
 
-        /* Animations */
         .fade-in {
             animation: fadeIn 0.6s ease;
         }
@@ -446,11 +421,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         <?php endif; ?>
 
         <div class="content-grid">
-            <!-- Formulaire de configuration -->
             <div class="form-container">
                 <h2><i class="fas fa-palette"></i> Configuration du Thème</h2>
                 <form method="POST" id="themeForm">
-                    <!-- Section Apparence -->
                     <div class="setting-card">
                         <h3>Thème</h3>
                         <p>Choisissez entre le mode clair et sombre pour votre confort visuel</p>
@@ -475,7 +448,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         </div>
                     </div>
 
-                    <!-- Taille de police -->
                     <div class="setting-card">
                         <h3>Taille du texte</h3>
                         <p>Ajustez la taille du texte pour une meilleure lisibilité</p>
@@ -500,7 +472,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         </div>
                     </div>
 
-                    <!-- Accessibilité -->
                     <div class="setting-card">
                         <h3>Mode Accessibilité</h3>
                         <p>Activez des fonctionnalités spéciales pour les utilisateurs ayant des besoins visuels spécifiques</p>
@@ -510,7 +481,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         </label>
                     </div>
 
-                    <!-- Notifications -->
                     <div class="setting-card">
                         <h3>Notifications</h3>
                         <p>Recevez des alertes pour vos pointages et rappels importants</p>
@@ -520,7 +490,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         </label>
                     </div>
 
-                    <!-- Actions -->
                     <div class="form-actions">
                         <button type="submit" class="btn btn-primary">
                             <i class="fas fa-save"></i> Enregistrer les modifications
@@ -532,7 +501,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 </form>
             </div>
 
-            <!-- Statistiques et informations -->
             <div class="stats-container">
                 <h2><i class="fas fa-info-circle"></i> Informations</h2>
                 <div class="stats-grid-small">
@@ -592,7 +560,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             </div>
         </div>
 
-        <!-- Aperçu du thème -->
         <div class="table-container" style="margin-top: 30px;">
             <div class="table-header">
                 <h2><i class="fas fa-eye"></i> Aperçu du Thème</h2>
@@ -600,7 +567,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             
             <div style="background: var(--bg-card); border-radius: var(--border-radius); padding: 30px; box-shadow: var(--shadow);">
                 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px;">
-                    <!-- Carte exemple 1 -->
                     <div style="background: var(--bg-primary); padding: 20px; border-radius: 10px; border: 1px solid var(--border-color);">
                         <h3 style="color: var(--primary); margin-bottom: 10px;">Carte Exemple</h3>
                         <p style="color: var(--text-secondary); margin-bottom: 15px;">Ceci est un exemple de carte avec les couleurs du thème actuel.</p>
@@ -609,7 +575,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         </button>
                     </div>
                     
-                    <!-- Carte exemple 2 -->
                     <div style="background: var(--bg-secondary); padding: 20px; border-radius: 10px; border-left: 4px solid var(--success);">
                         <h3 style="color: var(--text-primary); margin-bottom: 10px;">Message de succès</h3>
                         <p style="color: var(--text-secondary); margin-bottom: 15px;">Un exemple de message d'alerte avec les couleurs du thème.</p>
@@ -618,7 +583,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         </span>
                     </div>
                     
-                    <!-- Carte exemple 3 -->
                     <div style="background: var(--bg-card); padding: 20px; border-radius: 10px; box-shadow: var(--shadow);">
                         <h3 style="color: var(--text-primary); margin-bottom: 10px;">Informations de texte</h3>
                         <p style="color: var(--text-secondary); font-size: <?php 
@@ -644,12 +608,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     </main>
 
     <script>
-        // Gestion du formulaire
         document.addEventListener('DOMContentLoaded', function() {
             const btnReset = document.getElementById('btnReset');
             const form = document.getElementById('themeForm');
             
-            // Réinitialiser les paramètres
             btnReset.addEventListener('click', function() {
                 if (confirm('Êtes-vous sûr de vouloir réinitialiser tous les paramètres ?')) {
                     document.querySelector('input[name="theme"][value="light"]').checked = true;
@@ -657,32 +619,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     document.querySelector('input[name="notifications"]').checked = true;
                     document.querySelector('input[name="accessibility_mode"]').checked = false;
                     
-                    // Soumettre le formulaire pour sauvegarder les changements
                     form.submit();
                 }
             });
             
-            // Appliquer le thème sélectionné immédiatement (pour preview)
             document.querySelectorAll('input[name="theme"]').forEach(radio => {
                 radio.addEventListener('change', function() {
                     const selectedTheme = this.value;
                     document.documentElement.setAttribute('data-theme', selectedTheme);
                     
-                    // Mettre à jour l'aperçu
                     updateThemePreview();
                 });
             });
             
-            // Animation des cartes
             const cards = document.querySelectorAll('.setting-card, .stat-card-small');
             cards.forEach((card, index) => {
                 card.style.animationDelay = (index * 0.1) + 's';
                 card.classList.add('fade-in');
             });
             
-            // Fonction pour mettre à jour l'aperçu
             function updateThemePreview() {
-                // Cette fonction peut être étendue pour mettre à jour plus d'éléments d'aperçu
                 console.log('Thème mis à jour pour l\'aperçu');
             }
         });

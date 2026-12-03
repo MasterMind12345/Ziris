@@ -3,13 +3,11 @@ session_start();
 require_once '../config/database.php';
 require_once 'includes/functions.php';
 
-// Vérifier si l'utilisateur est connecté et est admin
 if (!isset($_SESSION['user_id']) || !isAdmin($_SESSION['user_id'])) {
     header('Location: ../login.php');
     exit;
 }
 
-// Récupérer les préférences utilisateur
 try {
     $stmt = $pdo->prepare("SELECT * FROM user_preferences WHERE user_id = ?");
     $stmt->execute([$_SESSION['user_id']]);
@@ -28,11 +26,9 @@ try {
 
 $currentTheme = $preferences['theme'] ?? 'light';
 
-// Message de notification
 $message = '';
 $message_type = '';
 
-// Récupérer les paramètres système
 try {
     $stmt = $pdo->query("SELECT heure_debut_normal, heure_fin_normal FROM parametres_systeme LIMIT 1");
     $system_params = $stmt->fetch();
@@ -43,7 +39,6 @@ try {
     $heure_fin_normal = '17:30:00';
 }
 
-// Traitement des formulaires
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $action = $_POST['action'] ?? '';
     
@@ -55,17 +50,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $heures_travail_jour = floatval($_POST['heures_travail_jour'] ?? 8.0);
             
             if (!empty($poste_id) && $salaire_brut_mensuel > 0 && $jours_travail_mois > 0 && $heures_travail_jour > 0) {
-                // Calculer le taux horaire
                 $heures_mensuelles = $jours_travail_mois * $heures_travail_jour;
                 $taux_horaire = $salaire_brut_mensuel / $heures_mensuelles;
                 
-                // Vérifier si une configuration existe déjà
                 $stmt = $pdo->prepare("SELECT id FROM parametres_salaire WHERE poste_id = ?");
                 $stmt->execute([$poste_id]);
                 $existing = $stmt->fetch();
                 
                 if ($existing) {
-                    // Mettre à jour
                     $stmt = $pdo->prepare("
                         UPDATE parametres_salaire 
                         SET salaire_brut_mensuel = ?, jours_travail_mois = ?, heures_travail_jour = ?, salaire_horaire = ?, updated_at = NOW()
@@ -74,7 +66,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $stmt->execute([$salaire_brut_mensuel, $jours_travail_mois, $heures_travail_jour, $taux_horaire, $poste_id]);
                     $message = "Configuration de salaire mise à jour avec succès!";
                 } else {
-                    // Insérer
                     $stmt = $pdo->prepare("
                         INSERT INTO parametres_salaire (poste_id, salaire_brut_mensuel, jours_travail_mois, heures_travail_jour, salaire_horaire)
                         VALUES (?, ?, ?, ?, ?)
@@ -88,7 +79,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $message_type = 'error';
             }
         }
-        // Traitement du paiement avec la nouvelle logique de périodes
         elseif ($action === 'payer_salaire') {
             $user_id = $_POST['user_id'] ?? 0;
             $montant = floatval($_POST['montant'] ?? 0);
@@ -99,7 +89,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $date_fin_periode = $_POST['date_fin_periode'] ?? '';
             
             if ($user_id > 0 && $montant > 0 && $date_debut_periode && $date_fin_periode) {
-                // Calculer les heures travaillées pour cette période
                 $stmt = $pdo->prepare("
                     SELECT 
                         COUNT(DISTINCT date_presence) as jours_presents,
@@ -124,7 +113,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 ]);
                 $heures_calculees = $stmt->fetch();
                 
-                // Vérifier si une période de paie existe déjà pour ces dates
                 $stmt = $pdo->prepare("
                     SELECT id FROM periodes_paie 
                     WHERE user_id = ? 
@@ -135,7 +123,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $existing_period = $stmt->fetch();
                 
                 if ($existing_period) {
-                    // Mettre à jour la période existante
                     $stmt = $pdo->prepare("
                         UPDATE periodes_paie 
                         SET montant_total = ?, statut = 'paye', date_paiement = NOW(),
@@ -146,7 +133,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $periode_id = $existing_period['id'];
                     $message = "Paiement mis à jour avec succès!";
                 } else {
-                    // Créer une nouvelle période de paie
                     $stmt = $pdo->prepare("
                         INSERT INTO periodes_paie 
                         (user_id, date_debut, date_fin, montant_total, heures_total, 
@@ -167,7 +153,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $message = "Paiement enregistré avec succès!";
                 }
                 
-                // Marquer les présences de cette période comme payées
                 $stmt = $pdo->prepare("
                     UPDATE presences 
                     SET paye = 1, periode_paie_id = ?
@@ -189,7 +174,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-// Récupérer les données pour le tableau
 $salaireData = [];
 $currentMonth = $_GET['month'] ?? date('Y-m');
 $currentYear = date('Y', strtotime($currentMonth));
@@ -198,7 +182,6 @@ $monthStart = date('Y-m-01', strtotime($currentMonth));
 $monthEnd = date('Y-m-t', strtotime($currentMonth));
 
 try {
-    // Récupérer tous les utilisateurs (sauf admin) avec leurs postes et configurations de salaire
     $stmt = $pdo->prepare("
         SELECT 
             u.id as user_id,
@@ -219,9 +202,7 @@ try {
     $stmt->execute();
     $users = $stmt->fetchAll();
     
-    // Pour chaque utilisateur, calculer les heures non payées selon les nouvelles règles
     foreach ($users as $user) {
-        // Trouver la dernière période payée
         $stmt = $pdo->prepare("
             SELECT MAX(date_fin) as derniere_date_payee 
             FROM periodes_paie 
@@ -230,17 +211,14 @@ try {
         $stmt->execute([$user['user_id']]);
         $dernier_paiement = $stmt->fetch();
         
-        // Déterminer la date de début pour le calcul
         if ($dernier_paiement && $dernier_paiement['derniere_date_payee']) {
             $date_debut_calcul = date('Y-m-d', strtotime($dernier_paiement['derniere_date_payee'] . ' +1 day'));
         } else {
-            $date_debut_calcul = $monthStart; // Pas de paiement précédent, prendre début du mois
+            $date_debut_calcul = $monthStart;
         }
         
-        // Limiter la date de fin à la fin du mois sélectionné
         $date_fin_calcul = min(date('Y-m-d'), $monthEnd);
         
-        // Calculer les heures travaillées NON PAYÉES pour la période
         $stmt = $pdo->prepare("
             SELECT 
                 date_presence,
@@ -264,34 +242,27 @@ try {
         $date_max_periode = null;
         
         foreach ($presences as $presence) {
-            // Règle 1: Heure de début ajustée
             $heure_debut = $presence['heure_debut_reel'];
             if (strtotime($heure_debut) < strtotime($heure_debut_normal)) {
                 $heure_debut = $heure_debut_normal;
             }
             
-            // Règle 2: Heure de fin ajustée
             $heure_fin = $presence['heure_fin_reel'] ?: $heure_fin_normal;
             
-            // Calcul de la durée de travail de la journée
             $duree_secondes = strtotime($heure_fin) - strtotime($heure_debut);
             $duree_heures = $duree_secondes / 3600;
             
-            // Règle 3: Soustraire 1h de pause
             $duree_heures -= 1;
             
-            // Règle 4: Limiter à 8h maximum par jour
             if ($duree_heures > 8) {
                 $duree_heures = 8;
             }
             
-            // Règle 5: Ignorer les jours avec durée négative ou nulle (imprévus)
             if ($duree_heures > 0) {
                 $jours_presents++;
                 $heures_travail_mois += $duree_heures;
                 $retard_total_minutes += $presence['retard_minutes'];
                 
-                // Mettre à jour les dates min et max de la période
                 if (!$date_min_periode || $presence['date_presence'] < $date_min_periode) {
                     $date_min_periode = $presence['date_presence'];
                 }
@@ -301,7 +272,6 @@ try {
             }
         }
         
-        // Vérifier s'il y a des périodes de paie pour ce mois
         $stmt = $pdo->prepare("
             SELECT * 
             FROM periodes_paie 
@@ -312,7 +282,6 @@ try {
         $stmt->execute([$user['user_id'], $monthStart, $monthEnd, $monthStart, $monthEnd]);
         $periodes = $stmt->fetchAll();
         
-        // Calculer le salaire brut basé sur les heures non payées
         $salaire_brut = 0;
         $deja_paye = false;
         $montant_paye = 0;
@@ -330,12 +299,10 @@ try {
             }
         }
         
-        // Calculer le salaire pour les heures non payées
         if (!$deja_paye && $user['salaire_horaire'] && $heures_travail_mois > 0) {
             $salaire_brut = $heures_travail_mois * $user['salaire_horaire'];
         }
         
-        // Ajouter les données de présence à l'utilisateur
         $user['jours_presents'] = $jours_presents;
         $user['heures_travail_mois'] = round($heures_travail_mois, 2);
         $user['retard_total_minutes'] = $retard_total_minutes;
@@ -351,11 +318,9 @@ try {
         $salaireData[] = $user;
     }
     
-    // Récupérer tous les postes pour le formulaire
     $stmt = $pdo->query("SELECT * FROM postes ORDER BY nom");
     $allPostes = $stmt->fetchAll();
     
-    // Récupérer les configurations de salaire existantes
     $stmt = $pdo->query("
         SELECT ps.*, p.nom as poste_nom 
         FROM parametres_salaire ps
@@ -364,7 +329,6 @@ try {
     ");
     $salaireConfigs = $stmt->fetchAll();
     
-    // Statistiques globales
     $stats = [
         'total_employes' => 0,
         'total_salaire_brut' => 0,
@@ -423,11 +387,9 @@ try {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Gestion des Salaires - Ziris Admin</title>
     
-    <!-- Style CSS principal -->
     <link rel="stylesheet" href="css/style.css">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
     
-    <!-- PWA Meta Tags -->
     <meta name="theme-color" content="#4361ee"/>
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -435,7 +397,6 @@ try {
     <link rel="apple-touch-icon" href="icons/icon-152x152.png">
     <link rel="manifest" href="/manifest.json">
 
-    <!-- CSS personnalisé -->
     <style>
         :root {
             --primary: #4361ee;
@@ -481,7 +442,6 @@ try {
             min-height: calc(100vh - 70px);
         }
 
-        /* Page Header */
         .page-header {
             margin-bottom: 30px;
             padding: 25px;
@@ -511,7 +471,6 @@ try {
             margin: 0;
         }
 
-        /* Content Grid */
         .content-grid {
             display: grid;
             grid-template-columns: 1fr 1fr;
@@ -525,7 +484,6 @@ try {
             }
         }
 
-        /* Cards */
         .card {
             background: var(--bg-card);
             border-radius: var(--border-radius);
@@ -554,7 +512,6 @@ try {
             color: var(--primary);
         }
 
-        /* Form Elements */
         .form-group {
             margin-bottom: 20px;
         }
@@ -593,7 +550,6 @@ try {
             border-top: 1px solid var(--border-color);
         }
 
-        /* Buttons */
         .btn {
             padding: 12px 24px;
             border: none;
@@ -701,7 +657,6 @@ try {
             margin-bottom: 12px;
         }
 
-        /* Table Container */
         .table-container {
             background: var(--bg-card);
             border-radius: var(--border-radius);
@@ -847,7 +802,6 @@ try {
             border: 1px solid rgba(59, 130, 246, 0.3);
         }
 
-        /* Status indicators */
         .status-indicator {
             display: inline-flex;
             align-items: center;
@@ -880,7 +834,6 @@ try {
             background-color: var(--info);
         }
 
-        /* Currency formatting */
         .currency {
             font-family: 'Courier New', monospace;
             font-weight: 600;
@@ -922,7 +875,6 @@ try {
             margin-right: auto;
         }
 
-        /* Table Footer */
         .table-footer {
             padding: 15px 20px;
             border-top: 1px solid var(--border-color);
@@ -934,7 +886,6 @@ try {
             font-size: 14px;
         }
 
-        /* Modal */
         .modal {
             position: fixed;
             top: 0;
@@ -1037,7 +988,6 @@ try {
             font-size: 20px;
         }
 
-        /* Animations */
         @keyframes fadeIn {
             from {
                 opacity: 0;
@@ -1195,7 +1145,6 @@ try {
     <?php include 'includes/sidebar.php'; ?>
     
     <main class="main-content">
-        <!-- Page Header -->
         <div class="page-header">
             <h1><i class="fas fa-money-bill-wave"></i> Gestion des Salaires</h1>
             <p>Gérez les salaires et les configurations de rémunération par poste</p>
@@ -1213,7 +1162,6 @@ try {
             </div>
         </div>
 
-        <!-- Alert Messages -->
         <?php if ($message): ?>
             <div class="alert alert-<?php echo $message_type === 'success' ? 'success' : ($message_type === 'error' ? 'error' : 'warning'); ?>">
                 <i class="fas fa-<?php echo $message_type === 'success' ? 'check' : ($message_type === 'error' ? 'exclamation' : 'info'); ?>-circle"></i>
@@ -1221,7 +1169,6 @@ try {
             </div>
         <?php endif; ?>
 
-        <!-- Statistiques -->
         <div class="stats-grid">
             <div class="stat-card fade-in">
                 <div class="stat-icon">
@@ -1260,9 +1207,7 @@ try {
             </div>
         </div>
 
-        <!-- Content Grid -->
         <div class="content-grid" style="margin-top: 30px;">
-            <!-- Formulaire de configuration de salaire -->
             <div class="card fade-in">
                 <div class="card-header">
                     <h2><i class="fas fa-cogs"></i> Configuration de Salaire par Poste</h2>
@@ -1329,7 +1274,6 @@ try {
                         </button>
                     </div>
                     
-                    <!-- Résultat du calcul -->
                     <div id="hourlyRateResult" style="margin-top: 20px; padding: 15px; background: var(--bg-secondary); border-radius: 8px; display: none;">
                         <h4 style="margin: 0 0 10px 0; color: var(--text-primary);">
                             <i class="fas fa-chart-line"></i> Calcul du Taux Horaire
@@ -1348,7 +1292,6 @@ try {
                 </form>
             </div>
 
-            <!-- Liste des configurations de salaire -->
             <div class="card fade-in" style="animation-delay: 0.2s;">
                 <div class="card-header">
                     <h2><i class="fas fa-list-check"></i> Configurations Enregistrées</h2>
@@ -1412,7 +1355,6 @@ try {
             </div>
         </div>
 
-        <!-- Tableau des salaires -->
         <div class="table-container fade-in" style="animation-delay: 0.4s; margin-top: 30px;">
             <div class="table-header">
                 <h2><i class="fas fa-table"></i> Tableau des Salaires - <?php echo date('F Y', strtotime($currentMonth)); ?></h2>
@@ -1472,7 +1414,6 @@ try {
                                 }
                             }
                             
-                            // Formater la période
                             $periode_text = 'N/A';
                             if ($data['date_debut_periode'] && $data['date_fin_periode']) {
                                 $periode_text = date('d/m', strtotime($data['date_debut_periode'])) . ' - ' . 
@@ -1621,7 +1562,6 @@ try {
         </div>
     </main>
 
-    <!-- Modal de paiement -->
     <div id="paymentModal" class="modal" style="display: none;">
         <div class="modal-content">
             <div class="modal-header">
@@ -1635,7 +1575,6 @@ try {
                 <input type="hidden" name="date_fin_periode" id="payment_date_fin">
                 
                 <div class="modal-body">
-                    <!-- Informations sur la période -->
                     <div id="periode_info" style="background: var(--bg-secondary); padding: 15px; border-radius: 8px; margin-bottom: 20px;">
                         <h4 style="margin: 0 0 10px 0; color: var(--text-primary);">
                             <i class="fas fa-calendar-alt"></i> Période à payer
@@ -1663,7 +1602,6 @@ try {
                     <div class="form-group">
                         <label for="payment_amount">Montant à payer (FCFA)</label>
                         
-                        <!-- Champ de montant flexible -->
                         <input type="number" 
                                id="payment_amount" 
                                name="montant" 
@@ -1672,7 +1610,6 @@ try {
                                style="font-size: 18px; font-weight: 600; text-align: center;"
                                placeholder="Entrez le montant exact">
                         
-                        <!-- Boutons pour entrer rapidement des montants -->
                         <div style="display: flex; flex-wrap: wrap; gap: 5px; margin-top: 10px;">
                             <button type="button" class="btn btn-sm btn-outline-secondary" onclick="setAmount(50000)">50 000</button>
                             <button type="button" class="btn btn-sm btn-outline-secondary" onclick="setAmount(75000)">75 000</button>
@@ -1683,10 +1620,8 @@ try {
                             <button type="button" class="btn btn-sm btn-outline-success" onclick="setAmount(500000)">500 000</button>
                         </div>
                         
-                        <!-- Ajustements fins -->
                 
                         
-                        <!-- Montant personnalisé -->
                         <div style="margin-top: 10px;">
                             <button type="button" class="btn btn-outline-primary btn-sm" onclick="enterCustomAmount()">
                                 <i class="fas fa-edit"></i> Entrer un montant exact...
@@ -1735,7 +1670,6 @@ try {
 
     <script>
         document.addEventListener('DOMContentLoaded', function() {
-            // Recherche dans le tableau
             const tableSearch = document.getElementById('tableSearch');
             const tableRows = document.querySelectorAll('#salaireTable tbody tr');
             
@@ -1754,19 +1688,16 @@ try {
                         }
                     });
                     
-                    // Mettre à jour le compteur
                     updateVisibleCount(visibleCount);
                 });
             }
             
-            // Animation des lignes du tableau
             tableRows.forEach((row, index) => {
                 if (row.style.display !== 'none') {
                     row.style.animationDelay = (index * 0.05) + 's';
                 }
             });
             
-            // Calculer le taux horaire si des valeurs sont présentes
             const salaire = document.getElementById('salaire_brut_mensuel');
             const jours = document.getElementById('jours_travail_mois');
             const heures = document.getElementById('heures_travail_jour');
@@ -1775,15 +1706,12 @@ try {
                 input.addEventListener('input', calculateHourlyRate);
             });
             
-            // Initialiser le calcul si des valeurs existent
             if (salaire.value || jours.value || heures.value) {
                 calculateHourlyRate();
             }
             
-            // Mettre à jour le compteur initial
             updateVisibleCount(tableRows.length);
             
-            // Afficher une notification si message
             <?php if ($message): ?>
                 showNotification('<?php echo $message_type === 'success' ? 'Succès' : 'Erreur'; ?>', 
                                '<?php echo addslashes($message); ?>', 
@@ -1791,11 +1719,9 @@ try {
             <?php endif; ?>
         });
         
-        // Variables globales pour le modal de paiement
         let originalAmount = 0;
         let currentAmountInput = null;
         
-        // Calculer le taux horaire
         function calculateHourlyRate() {
             const salaire = parseFloat(document.getElementById('salaire_brut_mensuel').value) || 0;
             const jours = parseInt(document.getElementById('jours_travail_mois').value) || 0;
@@ -1816,7 +1742,6 @@ try {
             }
         }
         
-        // Charger une configuration existante
         function loadConfig(posteId) {
             fetch('ajax/get_salaire_config.php?poste_id=' + posteId)
                 .then(response => response.json())
@@ -1833,7 +1758,6 @@ try {
                                        'Configuration du poste "' + data.config.poste_nom + '" chargée', 
                                        'success');
                         
-                        // Scroll vers le formulaire
                         document.getElementById('salaireForm').scrollIntoView({ behavior: 'smooth' });
                     } else {
                         showNotification('Erreur', 'Impossible de charger la configuration', 'error');
@@ -1845,7 +1769,6 @@ try {
                 });
         }
         
-        // Ouvrir le modal de paiement
         function openPaymentModal(userId, employeeName, amount, dateDebut, dateFin) {
             document.getElementById('payment_user_id').value = userId;
             document.getElementById('payment_employee').value = employeeName;
@@ -1853,18 +1776,15 @@ try {
             document.getElementById('payment_date_debut').value = dateDebut;
             document.getElementById('payment_date_fin').value = dateFin;
             
-            // Afficher les dates de période
             document.getElementById('periode_debut_text').textContent = 
                 formatDate(dateDebut);
             document.getElementById('periode_fin_text').textContent = 
                 formatDate(dateFin);
             
-            // Mettre à jour le message d'avertissement
             document.getElementById('payment_warning_text').textContent = 
                 'Attention: Cette action marquera les heures non payées du ' + 
                 formatDate(dateDebut) + ' au ' + formatDate(dateFin) + ' comme payées.';
             
-            // Sauvegarder le montant original
             originalAmount = Math.round(amount);
             currentAmountInput = document.getElementById('payment_amount');
             document.getElementById('calculated_amount').textContent = formatCurrency(originalAmount);
@@ -1872,7 +1792,6 @@ try {
             document.getElementById('paymentModal').style.display = 'flex';
         }
         
-        // Fermer le modal de paiement
         function closePaymentModal() {
             document.getElementById('paymentModal').style.display = 'none';
             document.getElementById('paymentForm').reset();
@@ -1880,7 +1799,6 @@ try {
             currentAmountInput = null;
         }
         
-        // Voir les détails de paiement
         function viewPaymentDetails(periodeId) {
             fetch(`ajax/get_payment_details.php?periode_id=${periodeId}`)
                 .then(response => response.json())
@@ -1953,7 +1871,6 @@ try {
             document.getElementById('calculated_amount').textContent = formatCurrency(amount);
         }
         
-        // Fonction pour effacer la recherche
         function clearSearch() {
             const tableSearch = document.getElementById('tableSearch');
             if (tableSearch) {
@@ -1967,7 +1884,6 @@ try {
             }
         }
         
-        // Fonction pour mettre à jour le compteur de lignes visibles
         function updateVisibleCount(count) {
             const footer = document.querySelector('.table-footer');
             if (footer) {
@@ -1981,7 +1897,6 @@ try {
             }
         }
         
-        // Fonction pour changer de mois
         function changeMonth(offset) {
             const currentUrl = new URL(window.location.href);
             const currentMonth = '<?php echo $currentMonth; ?>';
@@ -1995,7 +1910,6 @@ try {
             window.location.href = currentUrl.toString();
         }
         
-        // Fonction pour exporter en Excel
         function exportToExcel() {
             showNotification('Export', 'Préparation de l\'export Excel...', 'info');
             
@@ -2008,9 +1922,7 @@ try {
                 const cells = row.querySelectorAll('th, td');
                 
                 cells.forEach(cell => {
-                    // Nettoyer le texte (supprimer les balises, etc.)
                     let text = cell.innerText.replace(/\n/g, ' ').replace(/\s+/g, ' ').trim();
-                    // Ajouter des guillemets si nécessaire
                     if (text.includes(',') || text.includes('"') || text.includes('\n')) {
                         text = '"' + text.replace(/"/g, '""') + '"';
                     }
@@ -2034,12 +1946,9 @@ try {
             showNotification('Export réussi', 'Le fichier Excel a été téléchargé', 'success');
         }
         
-        // Fonction pour afficher des notifications
         function showNotification(title, message, type = 'info') {
-            // Supprimer les notifications existantes
             document.querySelectorAll('.notification').forEach(n => n.remove());
             
-            // Créer la notification
             const notification = document.createElement('div');
             notification.className = `notification notification-${type}`;
             notification.style.cssText = `
@@ -2088,7 +1997,6 @@ try {
             
             document.body.appendChild(notification);
             
-            // Supprimer automatiquement après 5 secondes
             setTimeout(() => {
                 if (notification.parentNode) {
                     notification.remove();
@@ -2096,7 +2004,6 @@ try {
             }, 5000);
         }
         
-        // Fonctions utilitaires de formatage
         function formatCurrency(amount) {
             return amount.toLocaleString('fr-FR', {
                 minimumFractionDigits: 0,
@@ -2117,7 +2024,6 @@ try {
             return date.toLocaleDateString('fr-FR');
         }
         
-        // Gestion de la soumission du formulaire
         document.getElementById('salaireForm').addEventListener('submit', function(e) {
             const salaire = document.getElementById('salaire_brut_mensuel').value;
             const jours = document.getElementById('jours_travail_mois').value;
@@ -2135,13 +2041,11 @@ try {
                 return false;
             }
             
-            // Afficher un indicateur de chargement
             const btn = this.querySelector('button[type="submit"]');
             const originalText = btn.innerHTML;
             btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Enregistrement...';
             btn.disabled = true;
             
-            // Réactiver après 3 secondes
             setTimeout(() => {
                 btn.innerHTML = originalText;
                 btn.disabled = false;
@@ -2150,7 +2054,6 @@ try {
             return true;
         });
         
-        // Gestion du formulaire de paiement
         document.getElementById('paymentForm').addEventListener('submit', function(e) {
             const amount = document.getElementById('payment_amount').value;
             const method = document.getElementById('payment_method').value;
@@ -2175,7 +2078,6 @@ try {
                 return false;
             }
             
-            // Afficher un indicateur de chargement
             const btn = this.querySelector('button[type="submit"]');
             const originalText = btn.innerHTML;
             btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Traitement...';
@@ -2184,7 +2086,6 @@ try {
             return true;
         });
         
-        // Gestion du thème auto
         function handleThemeChange() {
             const theme = document.documentElement.getAttribute('data-theme');
             if (theme === 'auto') {
@@ -2193,7 +2094,6 @@ try {
             }
         }
         
-        // Écouter les changements de thème système
         window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', handleThemeChange);
         handleThemeChange();
     </script>

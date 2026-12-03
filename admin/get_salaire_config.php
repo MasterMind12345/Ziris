@@ -3,14 +3,12 @@ session_start();
 require_once '../config/database.php';
 require_once '../admin/includes/functions.php';
 
-// Vérifier si l'utilisateur est connecté et est admin
 if (!isset($_SESSION['user_id']) || !isAdmin($_SESSION['user_id'])) {
     header('HTTP/1.1 403 Forbidden');
     echo json_encode(['success' => false, 'message' => 'Non autorisé']);
     exit;
 }
 
-// Récupérer l'ID du poste depuis la requête GET
 $poste_id = $_GET['poste_id'] ?? '';
 
 if (empty($poste_id)) {
@@ -19,7 +17,6 @@ if (empty($poste_id)) {
 }
 
 try {
-    // Récupérer la configuration du salaire pour ce poste
     $stmt = $pdo->prepare("
         SELECT ps.*, p.nom as poste_nom 
         FROM parametres_salaire ps

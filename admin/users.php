@@ -8,33 +8,27 @@ if (!isset($_SESSION['user_id']) || !isAdmin($_SESSION['user_id'])) {
     exit;
 }
 
-// Récupérer les préférences utilisateur (admin)
 try {
     $stmt = $pdo->prepare("SELECT * FROM user_preferences WHERE user_id = ?");
     $stmt->execute([$_SESSION['user_id']]);
     $preferences = $stmt->fetch();
     
     if (!$preferences) {
-        // Créer des préférences par défaut pour l'admin
         $stmt = $pdo->prepare("INSERT INTO user_preferences (user_id, theme, font_size, notifications, accessibility_mode) VALUES (?, 'light', 'medium', 1, 0)");
         $stmt->execute([$_SESSION['user_id']]);
-        // Re-récupérer les préférences après insertion
         $stmt = $pdo->prepare("SELECT * FROM user_preferences WHERE user_id = ?");
         $stmt->execute([$_SESSION['user_id']]);
         $preferences = $stmt->fetch();
     }
 } catch(PDOException $e) {
-    // Si la table n'existe pas, utiliser des valeurs par défaut
     $preferences = ['theme' => 'light', 'font_size' => 'medium', 'notifications' => 1, 'accessibility_mode' => 0];
 }
 
-// Déterminer le thème actuel pour l'affichage
 $currentTheme = $preferences['theme'] ?? 'light';
 
 $users = getAllUsers();
 $postes = getAllPostes();
 
-// Traitement de l'ajout d'un nouvel utilisateur
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['add_user'])) {
     $nom = trim($_POST['nom']);
     $email = trim($_POST['email']);
@@ -42,7 +36,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['add_user'])) {
     $poste_id = $_POST['poste_id'];
     $is_admin = isset($_POST['is_admin']) ? 1 : 0;
 
-    // Validation
     if (empty($nom) || empty($email) || empty($password)) {
         $_SESSION['error'] = "Tous les champs obligatoires doivent être remplis.";
     } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
@@ -50,17 +43,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['add_user'])) {
     } elseif (strlen($password) < 6) {
         $_SESSION['error'] = "Le mot de passe doit contenir au moins 6 caractères.";
     } else {
-        // Vérifier si l'email existe déjà
         $stmt = $pdo->prepare("SELECT id FROM users WHERE email = ?");
         $stmt->execute([$email]);
         
         if ($stmt->rowCount() > 0) {
             $_SESSION['error'] = "Un utilisateur avec cet email existe déjà.";
         } else {
-            // Hasher le mot de passe
             $password_hash = password_hash($password, PASSWORD_DEFAULT);
             
-            // Insérer le nouvel utilisateur
             $stmt = $pdo->prepare("INSERT INTO users (nom, email, password, poste_id, is_admin) VALUES (?, ?, ?, ?, ?)");
             
             if ($stmt->execute([$nom, $email, $password_hash, $poste_id, $is_admin])) {
@@ -81,11 +71,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['add_user'])) {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Gestion des Utilisateurs - Ziris Admin</title>
     
-    <!-- Style CSS principal avec support du thème -->
     <link rel="stylesheet" href="css/style.css">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
 
-    <!-- PWA Meta Tags -->
     <meta name="theme-color" content="#4361ee"/>
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -93,7 +81,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['add_user'])) {
     <link rel="apple-touch-icon" href="icons/icon-152x152.png">
     <link rel="manifest" href="/manifest.json">
 
-    <!-- PWA Configuration -->
     <link rel="manifest" href="/manifest.json">
     <link rel="stylesheet" href="/pwa-install.css">
     <script src="/pwa-install.js" defer></script>
@@ -103,9 +90,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['add_user'])) {
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="Ziris">
 
-    <!-- CSS supplémentaire pour le thème -->
     <style>
-        /* Variables CSS pour les thèmes - alignées avec pointage.php */
         :root {
             --primary: #4361ee;
             --primary-dark: #3a56d4;
@@ -137,7 +122,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['add_user'])) {
             --shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
         }
 
-        /* Appliquer les variables CSS au body */
         body {
             background-color: var(--bg-primary);
             color: var(--text-primary);
@@ -148,7 +132,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['add_user'])) {
             background-color: var(--bg-primary);
         }
 
-        /* Page Header */
         .page-header h1 {
             color: var(--text-primary);
             background: linear-gradient(135deg, var(--primary), var(--secondary));
@@ -161,7 +144,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['add_user'])) {
             color: var(--text-secondary);
         }
 
-        /* Alert Messages */
         .alert {
             padding: 15px 20px;
             border-radius: 12px;
@@ -201,7 +183,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['add_user'])) {
             }
         }
 
-        /* Form Section - Style amélioré avec thème */
         .form-section {
             background: var(--bg-card);
             border-radius: 20px;
@@ -384,7 +365,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['add_user'])) {
             font-weight: bold;
         }
 
-        /* Table Container */
         .table-container {
             background: var(--bg-card);
             border-radius: 20px;
@@ -437,7 +417,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['add_user'])) {
             box-shadow: 0 0 0 3px rgba(67, 97, 238, 0.1);
         }
 
-        /* Buttons */
         .btn {
             padding: 10px 20px;
             border: none;
@@ -493,7 +472,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['add_user'])) {
             border-radius: 8px;
         }
 
-        /* Table Styles */
         table {
             width: 100%;
             border-collapse: separate;
@@ -532,7 +510,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['add_user'])) {
             font-size: 14px;
         }
 
-        /* Badges */
         .badge {
             padding: 6px 12px;
             border-radius: 20px;
@@ -554,7 +531,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['add_user'])) {
             border: 1px solid var(--border-color);
         }
 
-        /* Animation pour les éléments du formulaire */
         .form-group, .form-check, .btn-submit {
             animation: fadeInUp 0.6s ease forwards;
             opacity: 0;
@@ -575,7 +551,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['add_user'])) {
             }
         }
 
-        /* Responsive Design */
         @media (max-width: 1024px) {
             .form-grid {
                 grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
@@ -641,7 +616,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['add_user'])) {
             <p>Gérez les comptes des employés de l'entreprise</p>
         </div>
 
-        <!-- Messages de confirmation -->
         <?php if (isset($_SESSION['success'])): ?>
             <div class="alert alert-success">
                 <i class="fas fa-check-circle"></i>
@@ -656,7 +630,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['add_user'])) {
             </div>
         <?php endif; ?>
 
-        <!-- Section d'ajout d'un nouvel employé -->
         <section class="form-section">
             <h2><i class="fas fa-user-plus"></i> Ajouter un Nouvel Employé</h2>
             <form method="POST" action="">
@@ -720,7 +693,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['add_user'])) {
             </form>
         </section>
         
-        <!-- Liste des utilisateurs existants -->
         <div class="table-container">
             <div class="table-header">
                 <h2><i class="fas fa-users"></i> Liste des Employés</h2>
@@ -776,7 +748,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['add_user'])) {
     
     <script src="js/script.js"></script>
     <script>
-        // Fonction pour basculer la visibilité du mot de passe
         function togglePasswordVisibility(inputId) {
             const input = document.getElementById(inputId);
             const icon = input.parentNode.querySelector('.toggle-icon i');
@@ -792,10 +763,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['add_user'])) {
             }
         }
 
-        // Fonction pour supprimer un utilisateur
         function deleteUser(userId, userName) {
             if (confirm(`Êtes-vous sûr de vouloir supprimer l'utilisateur "${userName}" ?\n\nCette action est irréversible et supprimera également toutes ses données de présence.`)) {
-                // Créer un formulaire pour envoyer la requête
                 const form = document.createElement('form');
                 form.method = 'POST';
                 form.action = 'delete_user.php';
@@ -811,13 +780,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['add_user'])) {
             }
         }
 
-        // Fonction pour éditer un utilisateur (à implémenter)
         function editUser(userId) {
             alert('Fonction d\'édition à implémenter pour l\'utilisateur ID: ' + userId);
-            // window.location.href = `edit_user.php?id=${userId}`;
         }
 
-        // Fonction de recherche dans le tableau
         document.addEventListener('DOMContentLoaded', function() {
             const searchInput = document.querySelector('.table-search');
             if (searchInput) {
@@ -842,7 +808,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['add_user'])) {
                 });
             }
 
-            // Appliquer des animations au chargement
             const tableRows = document.querySelectorAll('#usersTable tbody tr');
             tableRows.forEach((row, index) => {
                 row.style.animationDelay = (index * 0.05) + 's';
@@ -850,7 +815,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['add_user'])) {
                 row.style.opacity = '0';
             });
 
-            // Fonction d'export CSV
             window.exportToCSV = function(tableId, filename) {
                 const table = document.getElementById(tableId);
                 const rows = table.querySelectorAll('tr');
@@ -861,7 +825,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['add_user'])) {
                     const cells = row.querySelectorAll('th, td');
                     
                     cells.forEach(cell => {
-                        // Exclure la colonne Actions
                         if (!cell.querySelector('.btn')) {
                             rowData.push('"' + cell.textContent.replace(/"/g, '""') + '"');
                         }
@@ -887,7 +850,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['add_user'])) {
             };
         });
 
-        // Animation CSS pour les lignes du tableau
         const style = document.createElement('style');
         style.textContent = `
             @keyframes fadeInUp {

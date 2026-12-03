@@ -5,14 +5,12 @@ require_once 'includes/functions.php';
 
 if (!isset($_SESSION['user_id']) || !isAdmin($_SESSION['user_id'])) { die("Accès refusé"); }
 
-// --- CHARGEMENT LIBRAIRIES ---
 $vendorAutoload = __DIR__ . '/../vendor/autoload.php';
 if (!file_exists($vendorAutoload)) die("Veuillez installer DomPDF via Composer");
 require_once $vendorAutoload;
 use Dompdf\Dompdf;
 use Dompdf\Options;
 
-// --- INPUTS ---
 $user_id = $_POST['user_id'] ?? null;
 $month = $_POST['month'] ?? date('Y-m');
 $prime_13 = $_POST['prime_13'] ?? 0;
@@ -20,7 +18,6 @@ $prime_14 = $_POST['prime_14'] ?? 0;
 
 if (!$user_id) die("Utilisateur manquant");
 
-// --- DONNÉES ---
 $entreprise = $pdo->query("SELECT * FROM entreprise_infos LIMIT 1")->fetch();
 $taux = $pdo->query("SELECT * FROM config_paie_cameroun LIMIT 1")->fetch();
 $sys = $pdo->query("SELECT heure_debut_normal, heure_fin_normal FROM parametres_systeme LIMIT 1")->fetch();
@@ -32,7 +29,6 @@ $employe = $pdo->prepare($sql_user);
 $employe->execute([$user_id]);
 $e = $employe->fetch();
 
-// --- CALCULS (Réplique exacte de fiche.php) ---
 $start = date('Y-m-01', strtotime($month));
 $end = date('Y-m-t', strtotime($month));
 $presences = $pdo->prepare("SELECT * FROM presences WHERE user_id=? AND date_presence BETWEEN ? AND ?");
@@ -43,7 +39,6 @@ $total_h = 0;
 $calendrier = [];
 $nb_jours_mois = date('t', strtotime($month));
 
-// Init calendrier vide
 for($i=1; $i<=$nb_jours_mois; $i++) $calendrier[$i] = ['t'=>'abs', 'v'=>0];
 
 foreach($rows as $p) {
@@ -59,17 +54,14 @@ foreach($rows as $p) {
     }
 }
 
-// Salaire
 $salaire_base = round($total_h * $e['salaire_horaire']);
 $brut_total = $salaire_base;
 
-// Primes
-$salaire_mensuel_fixe = 22 * 8 * $e['salaire_horaire']; // Base de calcul des primes
+$salaire_mensuel_fixe = 22 * 8 * $e['salaire_horaire'];
 $mt_p13 = $prime_13 ? $salaire_mensuel_fixe : 0;
 $mt_p14 = $prime_14 ? $salaire_mensuel_fixe : 0;
 $brut_total += $mt_p13 + $mt_p14;
 
-// Fiscalité Cameroun
 $base_cnps = min($brut_total, $taux['plafond_cnps']);
 $cnps = round($base_cnps * ($taux['taux_cnps_salarie'] / 100));
 
@@ -77,7 +69,6 @@ $brut_taxable = $brut_total - $cnps;
 $abattement = round($brut_taxable * ($taux['abattement_frais_pro'] / 100));
 $net_taxable = $brut_taxable - $abattement;
 
-// IRPP
 $irpp = 0;
 $tb = $net_taxable;
 if ($tb > 416666) { $irpp += ($tb - 416666) * 0.35; $tb = 416666; }
@@ -92,7 +83,6 @@ $cfc = round($brut_taxable * ($taux['taux_cfc_salarie'] / 100));
 $total_retenues = $cnps + $irpp + $cac + $cfc;
 $net_a_payer = $brut_total - $total_retenues;
 
-// --- HTML PDF ---
 $logo_html = $entreprise['logo'] ? '<img src="../'.$entreprise['logo'].'" style="height:60px;">' : '<h2>'.strtoupper($entreprise['nom']).'</h2>';
 
 $html = '

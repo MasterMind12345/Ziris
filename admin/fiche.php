@@ -3,32 +3,23 @@ session_start();
 require_once '../config/database.php';
 require_once 'includes/functions.php';
 
-// Vérification Admin
 if (!isset($_SESSION['user_id']) || !isAdmin($_SESSION['user_id'])) {
     header('Location: ../login.php'); exit;
 }
 
-// =====================================================================
-// 1. CHARGEMENT DES CONFIGURATIONS
-// =====================================================================
 
-// A. Taux Fiscaux (Cameroun)
 $taux = $pdo->query("SELECT * FROM config_paie_cameroun WHERE id = 1")->fetch();
 if (!$taux) {
-    // Initialisation si vide
     $pdo->exec("INSERT INTO config_paie_cameroun (id) VALUES (1)");
     $taux = $pdo->query("SELECT * FROM config_paie_cameroun WHERE id = 1")->fetch();
 }
 
-// B. Infos Entreprise
 $entreprise = $pdo->query("SELECT * FROM entreprise_infos LIMIT 1")->fetch();
 
-// C. Paramètres Système (Heures de travail)
 $sys_params = $pdo->query("SELECT heure_debut_normal, heure_fin_normal FROM parametres_systeme LIMIT 1")->fetch();
 $h_deb_norm = $sys_params['heure_debut_normal'] ?? '08:30:00';
 $h_fin_norm = $sys_params['heure_fin_normal'] ?? '17:30:00';
 
-// D. Inputs Utilisateur
 $selected_user_id = $_GET['user_id'] ?? null;
 $selected_month = $_GET['month'] ?? date('Y-m');
 $prime_13 = isset($_GET['prime_13']) ? true : false;
@@ -37,12 +28,9 @@ $prime_14 = isset($_GET['prime_14']) ? true : false;
 $fiche = null;
 $calendrier = [];
 
-// =====================================================================
-// 2. TRAITEMENT DES FORMULAIRES (POST)
-// =====================================================================
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     
-    // --- A. MISE À JOUR DES TAUX LÉGAUX ---
     if (isset($_POST['update_taux'])) {
         $sql = "UPDATE config_paie_cameroun SET 
                 taux_cnps_salarie=?, plafond_cnps=?, taux_cfc_salarie=?, 
@@ -52,12 +40,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $_POST['cac'], $_POST['abattement']
         ]);
         
-        // Redirection pour éviter la resoumission
         $params = http_build_query($_GET);
         header("Location: fiche.php?$params&msg=taux_ok"); exit;
     }
     
-    // --- B. MISE À JOUR ENTREPRISE (CORRECTION PDO STRICTE) ---
     if (isset($_POST['update_entreprise'])) {
         $nom = $_POST['nom'];
         $adresse = $_POST['adresse'];
@@ -70,7 +56,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         
         $logoPath = null;
         
-        // Upload Logo
         if (!empty($_FILES['logo']['name'])) {
             $uploadDir = '../uploads/logos/';
             if (!file_exists($uploadDir)) mkdir($uploadDir, 0777, true);
@@ -81,7 +66,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
         
         if ($entreprise) {
-            // UPDATE
             $sql = "UPDATE entreprise_infos SET nom=?, adresse=?, ville=?, telephone=?, email=?, numero_fiscal=?, numero_cnps=?, registre_commerce=?";
             $params = [$nom, $adresse, $ville, $telephone, $email, $niu, $cnps_num, $rccm];
             
@@ -94,7 +78,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $params[] = $entreprise['id'];
             $pdo->prepare($sql)->execute($params);
         } else {
-            // INSERT
             $sql = "INSERT INTO entreprise_infos (nom, adresse, ville, telephone, email, numero_fiscal, numero_cnps, registre_commerce, logo) VALUES (?,?,?,?,?,?,?,?,?)";
             $params = [$nom, $adresse, $ville, $telephone, $email, $niu, $cnps_num, $rccm, $logoPath];
             $pdo->prepare($sql)->execute($params);
@@ -105,11 +88,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-// =====================================================================
-// 3. MOTEUR DE CALCUL (IDENTIQUE À SALAIRE.PHP)
-// =====================================================================
+
 if ($selected_user_id) {
-    // Info Employé
     $stmt = $pdo->prepare("
         SELECT u.*, p.nom as poste, ps.salaire_horaire 
         FROM users u 
@@ -124,7 +104,6 @@ if ($selected_user_id) {
         $start = date('Y-m-01', strtotime($selected_month));
         $end = date('Y-m-t', strtotime($selected_month));
         
-        // Récupération des présences
         $presences = $pdo->prepare("SELECT * FROM presences WHERE user_id=? AND date_presence BETWEEN ? AND ?");
         $presences->execute([$selected_user_id, $start, $end]);
         $rows = $presences->fetchAll();
@@ -132,27 +111,20 @@ if ($selected_user_id) {
         $total_h = 0;
         $jours_pres = 0;
         
-        // --- BOUCLE DE CALCUL STRICTE (SALAIRE.PHP LOGIC) ---
         foreach($rows as $p) {
             if ($p['heure_debut_reel']) {
-                // 1. Ajustement début (pas avant 08:30)
                 $d = strtotime($p['heure_debut_reel']);
                 $d_ref = strtotime($h_deb_norm);
                 if ($d < $d_ref) $d = $d_ref;
 
-                // 2. Ajustement fin (défaut 17:30 si oubli)
                 $f = $p['heure_fin_reel'] ? strtotime($p['heure_fin_reel']) : strtotime($h_fin_norm);
 
-                // 3. Calcul durée brut
                 $duration = ($f - $d) / 3600;
 
-                // 4. Déduction pause (1h)
                 $duration -= 1;
 
-                // 5. Plafond journalier (8h)
                 if ($duration > 8) $duration = 8;
 
-                // Somme si positif
                 if ($duration > 0) {
                     $total_h += $duration;
                     $jours_pres++;
@@ -160,33 +132,26 @@ if ($selected_user_id) {
             }
         }
 
-        // --- CALCUL FINANCIER (CAMEROUN) ---
         
-        // 1. Salaire de base
         $salaire_base = round($total_h * $user['salaire_horaire']);
         $brut_total = $salaire_base;
 
-        // 2. Primes 13e/14e (Sur base théorique mensuelle)
         $salaire_theorique = 22 * 8 * $user['salaire_horaire'];
         $mt_p13 = $prime_13 ? $salaire_theorique : 0;
         $mt_p14 = $prime_14 ? $salaire_theorique : 0;
         $brut_total += $mt_p13 + $mt_p14;
 
-        // 3. Retenues Sociales
-        // CNPS (Plafonnée)
+
         $base_cnps = min($brut_total, $taux['plafond_cnps']);
         $cnps = round($base_cnps * ($taux['taux_cnps_salarie'] / 100));
 
-        // 4. Fiscalité (IRPP & CAC)
-        // Brut Taxable
+
         $brut_taxable = $brut_total - $cnps;
         
-        // Abattement Frais Pro (30%)
         $abattement = round($brut_taxable * ($taux['abattement_frais_pro'] / 100));
         $net_taxable = $brut_taxable - $abattement;
         if ($net_taxable < 0) $net_taxable = 0;
 
-        // Barème IRPP (Progressif Mensuel)
         $irpp = 0;
         $tb = $net_taxable;
         
@@ -197,13 +162,10 @@ if ($selected_user_id) {
         
         $irpp = floor($irpp);
 
-        // CAC (10% de l'IRPP)
         $cac = round($irpp * ($taux['taux_cac'] / 100));
 
-        // CFC (Crédit Foncier : 1% du Brut Taxable ou Brut Total selon interprétation, ici Taxable pour OHADA std)
         $cfc = round($brut_taxable * ($taux['taux_cfc_salarie'] / 100));
 
-        // 5. Net à Payer
         $total_retenues = $cnps + $irpp + $cac + $cfc;
         $net_a_payer = $brut_total - $total_retenues;
 
@@ -223,7 +185,6 @@ if ($selected_user_id) {
     }
 }
 
-// Liste Employés
 $all_users = $pdo->query("SELECT id, nom FROM users WHERE is_admin=0 ORDER BY nom")->fetchAll();
 ?>
 <!DOCTYPE html>
