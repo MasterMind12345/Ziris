@@ -1,10 +1,12 @@
 <?php
-session_start();
+if (PHP_SAPI !== 'cli') {
+    http_response_code(404);
+    exit;
+}
+
+require_once __DIR__ . '/config/database.php';
 
 try {
-    $pdo = new PDO("mysql:host=localhost;dbname=systeme_presence", 'root', '');
-    $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
-    
     echo "<h2>Réinitialisation du compte administrateur</h2>";
     
     // Mot de passe: admin123
