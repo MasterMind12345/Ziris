@@ -117,16 +117,15 @@ function createDatabaseTables($pdo) {
     (5, 'Commercial', 'Responsable commercial'),
     (6, 'RH', 'Ressources Humaines');
 
-    -- Insertion de l'admin par défaut (mot de passe: admin123)
-    INSERT IGNORE INTO users (id, nom, email, password, poste_id, is_admin) 
-    VALUES (1, 'Administrateur', 'admin@entreprise.com', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 1, TRUE);
-
     -- Insertion des paramètres par défaut
-    INSERT IGNORE INTO parametres_systeme (id, heure_debut_normal, heure_fin_normal) 
+    INSERT IGNORE INTO parametres_systeme (id, heure_debut_normal, heure_fin_normal)
     VALUES (1, '08:00:00', '17:00:00');
     ";
-    
+
     $pdo->exec($sql);
+
+    $stmt = $pdo->prepare("INSERT IGNORE INTO users (id, nom, email, password, poste_id, is_admin) VALUES (1, 'Administrateur', 'admin@entreprise.com', ?, 1, TRUE)");
+    $stmt->execute([password_hash('admin123', PASSWORD_DEFAULT)]);
 }
 ?>
 
